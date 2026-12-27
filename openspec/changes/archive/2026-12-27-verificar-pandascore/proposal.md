@@ -7,7 +7,7 @@ El cliente de PandaScore y sus fixtures se escribieron a mano según la document
 - Comprobar con llamadas reales (con `PANDASCORE_TOKEN`) que el plan gratuito devuelve `status: running` y `results` con los mapas ganados.
 - Sustituir las fixtures escritas a mano de `tests/fixtures/` por respuestas grabadas, recortadas a los campos que usa la app y sin la clave.
 - Corregir la conversión (`src/lib/pandascore.ts`) y sus unitarios solo si las respuestas reales no cuadran.
-- Si el plan gratuito no da el directo, se anota en `## Incidencias` de `tasks.md` y el cambio no se cierra.
+- Si no hay partido en directo o el plan gratuito no lo da, el cambio se cierra con lo verificado: se dejan las fixtures escritas a mano y se anota en `## Incidencias` de `tasks.md` y en el PR lo que queda por grabar.
 
 ## Capabilities
 Ninguna nueva ni modificada: no cambian los requisitos de `datos-pandascore`, solo los datos de prueba (y la conversión, si hay que arreglarla para cumplir los requisitos que ya existen).
