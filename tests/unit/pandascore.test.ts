@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
   aEvento,
   aPartido,
+  obtenerEnDirecto,
   obtenerEventos,
   obtenerPartidos,
   type PsPartido,
@@ -109,4 +110,11 @@ test('Falta la clave', async () => {
   vi.stubEnv('PANDASCORE_MOCK', '');
   vi.stubEnv('PANDASCORE_TOKEN', '');
   await expect(obtenerEventos()).rejects.toThrow('PANDASCORE_TOKEN');
+});
+
+test('Partidos en juego desde fixtures', async () => {
+  vi.stubEnv('PANDASCORE_MOCK', '1');
+  const partidos = await obtenerEnDirecto();
+  expect(partidos.length).toBeGreaterThan(0);
+  expect(partidos.every((p) => p.estado === 'en_directo')).toBe(true);
 });

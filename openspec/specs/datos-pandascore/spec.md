@@ -39,3 +39,10 @@ El sistema SHALL leer `PANDASCORE_TOKEN` solo en el servidor y fallar con un err
 - **WHEN** no hay `PANDASCORE_TOKEN` ni modo mock y se piden los torneos
 - **THEN** se lanza un error que nombra `PANDASCORE_TOKEN`
 
+### Requirement: Partidos en juego
+El sistema SHALL devolver los partidos en juego convertidos al modelo propio.
+
+#### Scenario: Partidos en juego desde fixtures
+- **WHEN** `PANDASCORE_MOCK=1` y se piden los partidos en juego
+- **THEN** se devuelven solo partidos con estado `en_directo`
+
