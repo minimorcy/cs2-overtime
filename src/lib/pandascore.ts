@@ -1,4 +1,5 @@
 // Cliente de servidor de PandaScore: nunca lo importes desde código que llegue al navegador.
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 
 export type Tier = 's' | 'a';
@@ -102,6 +103,9 @@ const BASE = 'https://api.pandascore.co/csgo';
 // shortcut: una sola página de 100 resultados, paginar si un torneo o el calendario la superan.
 async function pedir<T>(ruta: string, filtro = ''): Promise<T[]> {
   if (process.env.PANDASCORE_MOCK === '1') {
+    // API simulada caída: mientras exista el archivo señal, toda petición falla.
+    const caida = process.env.PANDASCORE_MOCK_CAIDA;
+    if (caida && existsSync(caida)) throw new Error(`PandaScore simulado caído en ${ruta}`);
     // Las fixtures no filtran: lo hace quien llama.
     return JSON.parse(await readFile(`tests/fixtures/${ruta.replaceAll('/', '_')}.json`, 'utf8'));
   }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { conCache, responder, vaciarCache } from '../../src/lib/cache';
+import { conCache, ESPERA_TRAS_FALLO, responder, vaciarCache } from '../../src/lib/cache';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -43,6 +43,37 @@ describe('conCache', () => {
     const uno = await conCache('k', 1000, cargar);
     vi.advanceTimersByTime(5000);
     expect(await conCache('k', 1000, cargar)).toEqual({ ...uno, obsoleto: true });
+  });
+
+  it('fallo reciente no se reintenta', async () => {
+    const cargar = vi.fn().mockResolvedValueOnce('a').mockRejectedValue(new Error('caída'));
+    const uno = await conCache('k', 1000, cargar);
+    vi.advanceTimersByTime(1000);
+    await conCache('k', 1000, cargar);
+    vi.advanceTimersByTime(ESPERA_TRAS_FALLO - 1);
+    expect(await conCache('k', 1000, cargar)).toEqual({ ...uno, obsoleto: true });
+    expect(cargar).toHaveBeenCalledTimes(2);
+  });
+
+  it('pasada la espera se reintenta', async () => {
+    const cargar = vi
+      .fn()
+      .mockResolvedValueOnce('a')
+      .mockRejectedValueOnce(new Error('caída'))
+      .mockResolvedValueOnce('b');
+    await conCache('k', 1000, cargar);
+    vi.advanceTimersByTime(1000);
+    await conCache('k', 1000, cargar);
+    vi.advanceTimersByTime(ESPERA_TRAS_FALLO);
+    expect(await conCache('k', 1000, cargar)).toMatchObject({ datos: 'b', obsoleto: false });
+    expect(cargar).toHaveBeenCalledTimes(3);
+  });
+
+  it('fallo reciente sin dato guardado', async () => {
+    const cargar = vi.fn().mockRejectedValue(new Error('caída'));
+    await expect(conCache('k', 1000, cargar)).rejects.toThrow('caída');
+    await expect(conCache('k', 1000, cargar)).rejects.toThrow('en espera');
+    expect(cargar).toHaveBeenCalledTimes(1);
   });
 });
 
