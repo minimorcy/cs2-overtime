@@ -2,7 +2,7 @@
 
 Web sencilla para seguir la escena competitiva de Counter-Strike 2: calendario de los torneos importantes (tier S y A), partidos de cada evento y marcador de los partidos en juego, sin registrarse.
 
-> **Estado**: en construcción. Hay una portada de presentación, el calendario mensual de eventos (`/calendario`) y los endpoints propios con caché; la ficha de evento y el directo llegan en los cambios siguientes.
+> **Estado**: en construcción. Hay una portada de presentación, el calendario mensual de eventos (`/calendario`), la ficha de cada evento con sus partidos (`/eventos/<id>`) y los endpoints propios con caché; el directo llega en los cambios siguientes.
 >
 > **Pendiente de verificar** con una clave real: que el plan gratuito devuelve el estado `running` y el marcador por mapas de los partidos en juego. Hasta entonces, `tests/fixtures/` contiene datos escritos a mano, no respuestas grabadas. El 2026-12-27 se comprobó con la API real (plan gratuito) la forma de torneos y partidos terminados, incluido el marcador final por mapas, y no hizo falta tocar la conversión; pero en dos intentos no había ningún partido en juego. Para grabar las fixtures cuando lo haya: `node --env-file-if-exists=.env scripts/grabar-fixtures.mjs` (sale con código 2 sin escribir nada si no hay directo).
 
@@ -27,6 +27,10 @@ npm run start    # arranca el build (HOST y PORT configurables por entorno)
 ### Calendario
 
 `/calendario` enseña el mes actual: una rejilla con los días que tienen evento marcados y la lista de torneos de tier S y A del mes, con nombre, fechas y logo. El mes se cambia con los enlaces «Mes anterior» y «Mes siguiente» o en la URL (`/calendario?mes=2027-01`). Para verlo sin clave: `PANDASCORE_MOCK=1 npm run dev` y abre <http://localhost:4321/calendario?mes=2026-12>.
+
+### Ficha de evento
+
+Cada evento del calendario enlaza a su ficha (`/eventos/<id>`): los partidos agrupados por día, con equipos, logos, hora en la zona horaria de tu navegador, formato (BO1/BO3/BO5) y estado (programado, en directo, terminado…) con el resultado en mapas. Para verla sin clave: `PANDASCORE_MOCK=1 npm run dev` y abre <http://localhost:4321/eventos/1001>.
 
 ### Endpoints propios
 
