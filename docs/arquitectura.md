@@ -20,7 +20,10 @@ tests/e2e/      e2e (Playwright)
 
 | Ruta | Archivo | Qué hace |
 |---|---|---|
-| `/` | `src/pages/index.astro` | Portada de presentación |
+| `/` | `src/pages/index.astro` | Portada de presentación, con enlace al calendario |
+| `/calendario` | `src/pages/calendario.astro` | Calendario mensual de eventos; el mes va en `?mes=AAAA-MM` |
+
+El calendario se renderiza entero en el servidor, sin JavaScript en el navegador: lee los eventos de `src/lib/datos.ts` (la misma caché que `/api/events`, sin pasar por HTTP) y delega en `src/lib/calendario.ts`, que es lógica pura y en UTC: `leerMes` (parámetro inválido → mes actual), `mesVecino`, `eventosDelMes` (eventos cuyo intervalo toca el mes) y `rejillaDelMes` (días del mes, con evento o sin él, y los huecos antes del día 1). Si la caché sirve un dato obsoleto o no hay datos, la página muestra un aviso en vez de fallar.
 
 ## Datos: cliente de PandaScore
 
