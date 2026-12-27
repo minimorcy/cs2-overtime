@@ -1,25 +1,19 @@
 ---
 // Un partido como elemento de lista: hora, formato, estado y equipos. Lo usan la ficha y la portada.
-import type { EstadoPartido, Partido } from '../lib/pandascore';
+// Mismo marcado que crearPartido de src/lib/directo.ts: si cambia uno, cambia el otro.
+import { ESTADOS } from '../lib/directo';
+import type { Partido } from '../lib/pandascore';
 
 interface Props {
   partido: Partido;
 }
-
-const ESTADOS: Record<EstadoPartido, string> = {
-  programado: 'Programado',
-  en_directo: 'En directo',
-  terminado: 'Terminado',
-  cancelado: 'Cancelado',
-  aplazado: 'Aplazado',
-};
 
 const p = Astro.props.partido;
 // El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reescribe la hora.
 const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 ---
 
-<li class="partido" data-inicio={p.inicio}>
+<li class="partido" data-id={p.id} data-evento={p.eventoId} data-inicio={p.inicio}>
   <p class="meta">
     {
       p.inicio && !Number.isNaN(Date.parse(p.inicio)) && (

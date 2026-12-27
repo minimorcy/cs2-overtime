@@ -20,13 +20,13 @@ tests/e2e/      e2e (Playwright)
 
 | Ruta | Archivo | Qué hace |
 |---|---|---|
-| `/` | `src/pages/index.astro` | Portada: lista «Hoy» con los partidos del día y enlaces al calendario y a cada evento |
+| `/` | `src/pages/index.astro` | Portada: sección «En directo», lista «Hoy» con los partidos del día y enlaces al calendario y a cada evento |
 | `/calendario` | `src/pages/calendario.astro` | Calendario mensual de eventos; el mes va en `?mes=AAAA-MM` |
 | `/eventos/[id]` | `src/pages/eventos/[id].astro` | Ficha de evento: sus partidos agrupados por día |
 
 El calendario se renderiza entero en el servidor, sin JavaScript en el navegador: lee los eventos de `src/lib/datos.ts` (la misma caché que `/api/events`, sin pasar por HTTP) y delega en `src/lib/calendario.ts`, que es lógica pura y en UTC: `leerMes` (parámetro inválido → mes actual), `mesVecino`, `eventosDelMes` (eventos cuyo intervalo toca el mes) y `rejillaDelMes` (días del mes, con evento o sin él, y los huecos antes del día 1). Si la caché sirve un dato obsoleto o no hay datos, la página muestra un aviso en vez de fallar.
 
-La ficha de evento lee los partidos con `partidosDe` de `src/lib/datos.ts` (la misma caché que `/api/events/[id]/matches`) y responde 404 si el id no es de un evento de tier S o A conocido. La agrupación es `agruparPorDia(items, zona?)` de `src/lib/ficha.ts`, pura y sin dependencias de servidor, porque se ejecuta en los dos lados: el servidor no conoce la zona horaria del navegador, así que pinta la lista agrupada en UTC, y un script de la página vuelve a llamar a la misma función sin zona (la del navegador) sobre los `<li data-inicio>` ya pintados, y los mueve a sus nuevos grupos. Sin JavaScript la página se queda en UTC y lo indica. No hay sondeo.
+La ficha de evento lee los partidos con `partidosDe` de `src/lib/datos.ts` (la misma caché que `/api/events/[id]/matches`) y responde 404 si el id no es de un evento de tier S o A conocido. La agrupación es `agruparPorDia(items, zona?)` de `src/lib/ficha.ts`, pura y sin dependencias de servidor, porque se ejecuta en los dos lados: el servidor no conoce la zona horaria del navegador, así que pinta la lista agrupada en UTC, y un script de la página vuelve a llamar a la misma función sin zona (la del navegador) sobre los `<li data-inicio>` ya pintados, y los mueve a sus nuevos grupos. Sin JavaScript la página se queda en UTC y lo indica. El mismo script arranca el sondeo del directo (ver más abajo).
 
 Cada partido lo pinta el componente `src/components/Partido.astro` (marcado, estilos y un script que reescribe las horas en la zona del navegador), que comparten la ficha y la portada.
 
@@ -74,7 +74,16 @@ La caché (`src/lib/cache.ts`) es un `Map` en la memoria del proceso: se vacía 
 
 **Límite conocido**: con un dato caducado y PandaScore caído, cada petición reintenta la carga.
 
-El sondeo del directo desde el navegador aún no existe.
+### Sondeo del directo
+
+`src/lib/directo.ts` es el único código que sondea desde el navegador. La portada y la ficha lo arrancan con `iniciarDirecto()` en su `<script>`; no hay framework de islas.
+
+- **Cuándo consulta**: `/api/live` cada 30 s con la pestaña visible. Al ocultarse (`visibilitychange`) se para el temporizador; al volver se consulta de inmediato y se reanuda. La primera consulta llega a los 30 s de cargar, porque el HTML del servidor ya trae el dato fresco. Como la caché del directo dura 20 s, el número de pestañas abiertas no multiplica las peticiones a PandaScore.
+- **Qué repinta**: la sección `#directo` de la portada se rehace entera con la respuesta. Además, cada partido pintado en la página (`<li class="partido" data-id data-evento>`) que venga en la respuesta se sustituye por uno nuevo creado con `crearPartido`, que replica en el navegador el marcado de `Partido.astro` (hay que mantener los dos a la par).
+- **Partido que termina**: si un partido marcado en directo ya no viene en `/api/live`, se pide `/api/events/[id]/matches` de su evento y se repinta con su estado y resultado finales. Esa caché dura 60 s: si aún lo da en directo, se reintenta en la siguiente consulta.
+- **Fallos**: si la consulta falla o llega con `obsoleto: true`, la sección `#directo` muestra su aviso y lo pintado se conserva.
+
+**Límite conocido**: la ficha no añade partidos que no estuvieran al cargar la página, y la lista «Hoy» tampoco.
 
 ## Pruebas y CI
 

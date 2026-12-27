@@ -14,10 +14,10 @@ test('la portada se abre', async ({ page }) => {
 
 test('La portada muestra los partidos del día grabado', async ({ page }) => {
   await page.goto('/?dia=2026-12-27');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('domingo, 27 de diciembre');
+  await expect(page.locator('#hoy').getByRole('heading', { level: 2 })).toHaveText('domingo, 27 de diciembre');
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([/Copa Ficticia/]);
 
-  const partidos = page.locator('li.partido');
+  const partidos = page.locator('#hoy li.partido');
   await expect(partidos).toHaveCount(1);
   await expect(partidos.locator('.hora')).toHaveText('15:00');
   await expect(partidos.locator('.estado')).toHaveText('En directo');
@@ -27,13 +27,13 @@ test('La portada muestra los partidos del día grabado', async ({ page }) => {
 test('Día sin partidos', async ({ page }) => {
   // El 28 el evento sigue en curso, pero no tiene partidos.
   await page.goto('/?dia=2026-12-28');
-  await expect(page.getByText(/no hay partidos/i)).toBeVisible();
-  await expect(page.locator('li.partido')).toHaveCount(0);
+  await expect(page.locator('#hoy').getByText(/no hay partidos/i)).toBeVisible();
+  await expect(page.locator('#hoy li.partido')).toHaveCount(0);
 });
 
 test('La portada enlaza al calendario y al evento', async ({ page }) => {
   await page.goto('/?dia=2026-12-27');
-  await page.getByRole('link', { name: /Copa Ficticia/ }).click();
+  await page.locator('#hoy').getByRole('link', { name: /Copa Ficticia/ }).click();
   await expect(page).toHaveURL(/\/eventos\/1001$/);
 
   await page.goto('/?dia=2026-12-27');
