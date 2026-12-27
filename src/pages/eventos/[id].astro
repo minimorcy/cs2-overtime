@@ -1,0 +1,236 @@
+---
+import { eventos, partidosDe } from '../../lib/datos';
+import { agruparPorDia, tituloDia } from '../../lib/ficha';
+import type { EstadoPartido, Evento, Partido } from '../../lib/pandascore';
+import { SITE_NAME } from '../../lib/site';
+
+const ESTADOS: Record<EstadoPartido, string> = {
+  programado: 'Programado',
+  en_directo: 'En directo',
+  terminado: 'Terminado',
+  cancelado: 'Cancelado',
+  aplazado: 'Aplazado',
+};
+
+const id = Astro.params.id ?? '';
+let evento: Evento | undefined;
+let partidos: Partido[] = [];
+let aviso = '';
+let noExiste = false;
+try {
+  const todos = await eventos();
+  // Mismo criterio que /api/events/[id]/matches: solo ids de eventos de tier S y A conocidos.
+  evento = /^\d+$/.test(id) ? todos.datos.find((e) => e.id === Number(id)) : undefined;
+  if (!evento) {
+    noExiste = true;
+    Astro.response.status = 404;
+  } else {
+    const resultado = await partidosDe(evento.id);
+    partidos = resultado?.datos ?? [];
+    if (todos.obsoleto || resultado?.obsoleto) {
+      aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+    }
+  }
+} catch (error) {
+  // El detalle se queda en el log del servidor.
+  console.error('[ficha]', error);
+  aviso = 'Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.';
+}
+
+// El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reagrupa.
+const grupos = agruparPorDia(partidos, 'UTC');
+const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+const titulo = noExiste ? 'Evento no encontrado' : (evento?.nombre ?? 'Evento');
+const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)}` : '/calendario';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={`Partidos de ${titulo}`} />
+    <title>{`${titulo} · ${SITE_NAME}`}</title>
+  </head>
+  <body>
+    <main class="ficha">
+      <p><a href="/">{SITE_NAME}</a></p>
+      <h1>
+        {evento?.logo && <img src={evento.logo} alt="" width="40" height="40" />}
+        {titulo}
+      </h1>
+      <nav><a href={calendario}>← Calendario</a></nav>
+
+      {noExiste && <p>Este evento no existe o no es de tier S o A.</p>}
+      {aviso && <p class="aviso" role="status">{aviso}</p>}
+      {evento && !aviso && partidos.length === 0 && <p>Este evento aún no tiene partidos.</p>}
+
+      {
+        partidos.length > 0 && (
+          <>
+            <div id="dias">
+              {grupos.map((g) => (
+                <section>
+                  <h2>{tituloDia(g.dia)}</h2>
+                  <ul class="partidos">
+                    {g.items.map((p) => (
+                      <li class="partido" data-inicio={p.inicio}>
+                        <p class="meta">
+                          {p.inicio && !Number.isNaN(Date.parse(p.inicio)) && (
+                            <time class="hora" datetime={p.inicio}>
+                              {fmtHora.format(new Date(p.inicio))}
+                            </time>
+                          )}
+                          <span class="formato">{p.formato}</span>
+                          <span class:list={['estado', p.estado]}>{ESTADOS[p.estado]}</span>
+                        </p>
+                        {p.equipos.length === 0 ? (
+                          <p class="nombre">{p.nombre}</p>
+                        ) : (
+                          <ul class="equipos">
+                            {p.equipos.map((e) => (
+                              <li>
+                                {e.logo ? (
+                                  <img src={e.logo} alt="" width="24" height="24" loading="lazy" />
+                                ) : (
+                                  <span class="sin-logo" />
+                                )}
+                                <span class="nombre">{e.nombre}</span>
+                                {(p.estado === 'en_directo' || p.estado === 'terminado') && (
+                                  <strong class="mapas">{e.mapas}</strong>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <p id="zona" class="nota">Días y horas en UTC.</p>
+          </>
+        )
+      }
+    </main>
+  </body>
+</html>
+
+<script>
+  // Reagrupa los partidos ya pintados y reescribe las horas en la zona horaria del navegador.
+  import { agruparPorDia, tituloDia } from '../../lib/ficha';
+
+  const dias = document.getElementById('dias');
+  if (dias) {
+    const partidos = [...dias.querySelectorAll<HTMLElement>('li.partido')].map((li) => ({
+      inicio: li.dataset.inicio ?? null,
+      li,
+    }));
+    dias.replaceChildren(
+      ...agruparPorDia(partidos).map((g) => {
+        const seccion = document.createElement('section');
+        const h2 = document.createElement('h2');
+        h2.textContent = tituloDia(g.dia);
+        const ul = document.createElement('ul');
+        ul.className = 'partidos';
+        ul.append(...g.items.map((i) => i.li));
+        seccion.append(h2, ul);
+        return seccion;
+      }),
+    );
+    const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+    for (const t of dias.querySelectorAll<HTMLTimeElement>('time.hora')) {
+      t.textContent = fmtHora.format(new Date(t.dateTime));
+    }
+    const zona = document.getElementById('zona');
+    if (zona) {
+      zona.textContent = `Días y horas en tu zona horaria (${fmtHora.resolvedOptions().timeZone}).`;
+    }
+  }
+</script>
+
+<!-- is:global: el script crea secciones nuevas, que no llevarían el atributo de los estilos con ámbito. -->
+<style is:global>
+  .ficha {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+  }
+  .ficha h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .ficha h1 img {
+    flex: none;
+    object-fit: contain;
+  }
+  .ficha h2 {
+    font-size: 1.1rem;
+  }
+  .ficha h2::first-letter {
+    text-transform: uppercase;
+  }
+  .ficha .aviso {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #b45309;
+    background: #fef3c7;
+    color: #451a03;
+  }
+  .ficha ul {
+    padding: 0;
+    list-style: none;
+  }
+  .ficha .partido {
+    padding: 0.5rem 0;
+    border-top: 1px solid #d4d4d4;
+  }
+  .ficha .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
+    font-size: 0.9rem;
+  }
+  .ficha .hora {
+    font-weight: bold;
+  }
+  .ficha .estado {
+    padding: 0 0.4rem;
+    border: 1px solid #a3a3a3;
+    border-radius: 0.25rem;
+  }
+  .ficha .estado.en_directo {
+    border-color: #b91c1c;
+    background: #b91c1c;
+    color: #fff;
+    font-weight: bold;
+  }
+  .ficha .equipos li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+  }
+  .ficha .equipos img,
+  .ficha .sin-logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  .ficha .nombre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .ficha .nota {
+    font-size: 0.85rem;
+    color: #525252;
+  }
+</style>

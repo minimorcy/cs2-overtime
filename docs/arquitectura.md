@@ -22,8 +22,11 @@ tests/e2e/      e2e (Playwright)
 |---|---|---|
 | `/` | `src/pages/index.astro` | Portada de presentación, con enlace al calendario |
 | `/calendario` | `src/pages/calendario.astro` | Calendario mensual de eventos; el mes va en `?mes=AAAA-MM` |
+| `/eventos/[id]` | `src/pages/eventos/[id].astro` | Ficha de evento: sus partidos agrupados por día |
 
 El calendario se renderiza entero en el servidor, sin JavaScript en el navegador: lee los eventos de `src/lib/datos.ts` (la misma caché que `/api/events`, sin pasar por HTTP) y delega en `src/lib/calendario.ts`, que es lógica pura y en UTC: `leerMes` (parámetro inválido → mes actual), `mesVecino`, `eventosDelMes` (eventos cuyo intervalo toca el mes) y `rejillaDelMes` (días del mes, con evento o sin él, y los huecos antes del día 1). Si la caché sirve un dato obsoleto o no hay datos, la página muestra un aviso en vez de fallar.
+
+La ficha de evento lee los partidos con `partidosDe` de `src/lib/datos.ts` (la misma caché que `/api/events/[id]/matches`) y responde 404 si el id no es de un evento de tier S o A conocido. La agrupación es `agruparPorDia(items, zona?)` de `src/lib/ficha.ts`, pura y sin dependencias de servidor, porque se ejecuta en los dos lados: el servidor no conoce la zona horaria del navegador, así que pinta la lista agrupada en UTC, y un script de la página vuelve a llamar a la misma función sin zona (la del navegador) sobre los `<li data-inicio>` ya pintados, los mueve a sus nuevos grupos y reescribe las horas. Sin JavaScript la página se queda en UTC y lo indica. Es el único JavaScript que la ficha envía al navegador; no hay sondeo.
 
 ## Datos: cliente de PandaScore
 

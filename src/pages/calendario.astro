@@ -77,7 +77,9 @@ const enlace = (delta: number) => `/calendario?mes=${claveMes(mesVecino(mes, del
               <li>
                 {e.logo && <img src={e.logo} alt="" width="40" height="40" loading="lazy" />}
                 <div>
-                  <strong>{e.nombre}</strong>
+                  <a href={`/eventos/${e.id}`}>
+                    <strong>{e.nombre}</strong>
+                  </a>
                   <br />
                   {e.inicio && <time datetime={e.inicio}>{fmtDia.format(new Date(e.inicio))}</time>}
                   {e.fin && fmtDia.format(new Date(e.fin)) !== fmtDia.format(new Date(e.inicio ?? e.fin)) && (
