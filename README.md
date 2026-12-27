@@ -2,7 +2,9 @@
 
 Web sencilla para seguir la escena competitiva de Counter-Strike 2: calendario de los torneos importantes (tier S y A), partidos de cada evento y marcador de los partidos en juego, sin registrarse.
 
-> **Estado**: andamiaje. De momento solo hay una portada de presentación; los datos de PandaScore, el calendario y el directo llegan en los cambios siguientes.
+> **Estado**: en construcción. Hay una portada de presentación y el cliente de servidor de PandaScore (torneos de tier S y A y sus partidos); los endpoints propios, el calendario y el directo llegan en los cambios siguientes.
+>
+> **Pendiente de verificar** con una clave real: que el plan gratuito devuelve el estado `running` y el marcador por mapas de los partidos en juego. Hasta entonces, `tests/fixtures/` contiene datos escritos a mano, no respuestas grabadas.
 
 ## Requisitos
 
@@ -28,8 +30,8 @@ Van en un archivo `.env` (ignorado por git) o en el entorno:
 
 | Variable | Para qué |
 |---|---|
-| `PANDASCORE_TOKEN` | Clave de la API de PandaScore. Solo se usa en el servidor. Aún no se usa. |
-| `PANDASCORE_MOCK` | Con `1`, la app servirá respuestas grabadas de `tests/fixtures/` en lugar de llamar a la API. Aún no se usa. |
+| `PANDASCORE_TOKEN` | Clave de la API de PandaScore. Solo se usa en el servidor; sin ella (y sin modo mock) el cliente falla con un error que la nombra. |
+| `PANDASCORE_MOCK` | Con `1`, el cliente lee las respuestas de `tests/fixtures/` en lugar de llamar a la API, y no necesita clave. |
 
 ### Clave de PandaScore
 
