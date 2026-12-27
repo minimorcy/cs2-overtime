@@ -82,7 +82,10 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
 
 <script>
   // Reagrupa los partidos ya pintados por día en la zona horaria del navegador (las horas las reescribe Partido.astro).
+  import { iniciarDirecto } from '../../lib/directo';
   import { agruparPorDia, tituloDia } from '../../lib/ficha';
+
+  iniciarDirecto();
 
   const dias = document.getElementById('dias');
   if (dias) {
