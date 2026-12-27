@@ -24,6 +24,19 @@ npm run build    # build de producción en dist/
 npm run start    # arranca el build (HOST y PORT configurables por entorno)
 ```
 
+### Endpoints propios
+
+El navegador nunca llama a PandaScore: los datos salen de estos endpoints, que el servidor rellena con su caché.
+
+| Endpoint | Qué devuelve |
+|---|---|
+| `/api/events` | Torneos de tier S y A en curso y próximos |
+| `/api/events/<id>/matches` | Partidos de ese evento (404 si el id no es de un evento de `/api/events`) |
+| `/api/live` | Partidos en juego de esos eventos |
+| `/api/health` | `{ "estado": "ok" }` si el servidor responde |
+
+Para probarlos sin clave: `PANDASCORE_MOCK=1 npm run dev` y `curl http://localhost:4321/api/events`. El formato de la respuesta está en [docs/arquitectura.md](docs/arquitectura.md).
+
 ### Variables de entorno
 
 Van en un archivo `.env` (ignorado por git) o en el entorno:

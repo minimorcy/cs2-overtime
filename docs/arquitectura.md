@@ -9,7 +9,7 @@
 ## Estructura
 
 ```
-src/pages/      páginas (y, más adelante, los endpoints propios en src/pages/api/)
+src/pages/      páginas y endpoints propios (src/pages/api/)
 src/lib/        código de servidor y utilidades
 tests/unit/     unitarios (Vitest)
 tests/e2e/      e2e (Playwright)
@@ -30,16 +30,41 @@ tests/e2e/      e2e (Playwright)
 |---|---|---|
 | `obtenerEventos()` | `Evento[]`: torneos de tier S y A en curso y próximos | `/csgo/tournaments/running` y `/csgo/tournaments/upcoming` con `filter[tier]=s,a` |
 | `obtenerPartidos(eventoId)` | `Partido[]` de ese torneo, por orden de inicio | `/csgo/matches` con `filter[tournament_id]` |
+| `obtenerEnDirecto()` | `Partido[]` en juego, de cualquier torneo | `/csgo/matches/running` |
 
 - **Modelo propio**: las respuestas se convierten con `aEvento` y `aPartido`, y el resto de la app no ve la forma de la API. Un `Evento` es un torneo de PandaScore (una fase: grupos, playoffs…) con nombre `liga + serie: torneo` y el logo de la liga. Un `Partido` lleva formato (`BO1`, `BO3`…), estado (`programado`, `en_directo`, `terminado`, `cancelado`, `aplazado`) y, por equipo, los mapas ganados.
 - **Filtro de tier**: además de pedirlo a la API, se descarta en local todo lo que no sea tier `s` o `a`.
 - **Modo mock** (`PANDASCORE_MOCK=1`): en lugar de llamar a la API se lee `tests/fixtures/<ruta con _>.json` (ver `tests/fixtures/README.md`).
-- **Errores**: si falta `PANDASCORE_TOKEN` o la API no responde 2xx, se lanza un error; mostrar los datos en caché con un aviso será cosa de los endpoints.
+- **Errores**: si falta `PANDASCORE_TOKEN` o la API no responde 2xx, se lanza un error; los endpoints sirven entonces el último dato en caché.
 - **Límite conocido**: una sola página de 100 resultados por petición, sin paginar.
 
 ## Endpoints propios, caché y sondeo
 
-Aún no existen. El diseño previsto: el navegador solo llama a endpoints propios (`/api/...`); el servidor consulta PandaScore con `PANDASCORE_TOKEN`, que nunca llega al cliente, y guarda las respuestas en una caché en memoria con caducidad por tipo de dato.
+El navegador solo llama a endpoints propios (`src/pages/api/`); el servidor consulta PandaScore con `PANDASCORE_TOKEN`, que nunca llega al cliente, y guarda las respuestas en una caché en memoria.
+
+| Endpoint | Datos | Caducidad |
+|---|---|---|
+| `/api/events` | `Evento[]` de tier S y A | 10 min |
+| `/api/events/[id]/matches` | `Partido[]` del evento | 60 s |
+| `/api/live` | `Partido[]` en juego de los eventos de tier S y A | 20 s |
+| `/api/health` | `{ "estado": "ok" }`, sin consultar PandaScore | sin caché |
+
+Los tres primeros responden con la misma forma:
+
+```json
+{ "datos": [], "obsoleto": false, "actualizado": "2026-12-27T20:00:00.000Z" }
+```
+
+- `actualizado`: cuándo se cargó el dato desde PandaScore.
+- `obsoleto: true`: el dato caducó, PandaScore falló al recargarlo y se sirve el último guardado. La interfaz lo usará para avisar.
+- **503** `{ "error": "…" }` si PandaScore falla y no hay nada guardado. El detalle del fallo solo va al log del servidor.
+- **404** en `/api/events/[id]/matches` si el id no es numérico o no es de un evento de `/api/events`: así nadie puede gastar el límite de PandaScore pidiendo ids arbitrarios.
+
+La caché (`src/lib/cache.ts`) es un `Map` en la memoria del proceso: se vacía al reiniciar y no se comparte entre instancias. Las peticiones simultáneas del mismo dato comparten una sola llamada a PandaScore. `src/lib/datos.ts` une el cliente con la caché y es lo que usan los endpoints. `/api/live` hace una sola petición (`/csgo/matches/running`) y la filtra con la lista de eventos ya guardada.
+
+**Límite conocido**: con un dato caducado y PandaScore caído, cada petición reintenta la carga.
+
+El sondeo del directo desde el navegador aún no existe.
 
 ## Pruebas y CI
 

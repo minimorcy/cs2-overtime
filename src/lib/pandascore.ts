@@ -133,3 +133,9 @@ export async function obtenerPartidos(eventoId: number): Promise<Partido[]> {
   );
   return partidos.filter((m) => m.tournament_id === eventoId).map(aPartido);
 }
+
+/** Partidos en juego de cualquier torneo; el filtro de tier lo hace quien llama. */
+export async function obtenerEnDirecto(): Promise<Partido[]> {
+  const partidos = await pedir<PsPartido>('matches/running', '&sort=begin_at');
+  return partidos.map(aPartido).filter((p) => p.estado === 'en_directo');
+}
