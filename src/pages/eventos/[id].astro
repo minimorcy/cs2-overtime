@@ -1,16 +1,9 @@
 ---
+import PartidoItem from '../../components/Partido.astro';
 import { eventos, partidosDe } from '../../lib/datos';
 import { agruparPorDia, tituloDia } from '../../lib/ficha';
-import type { EstadoPartido, Evento, Partido } from '../../lib/pandascore';
+import type { Evento, Partido } from '../../lib/pandascore';
 import { SITE_NAME } from '../../lib/site';
-
-const ESTADOS: Record<EstadoPartido, string> = {
-  programado: 'Programado',
-  en_directo: 'En directo',
-  terminado: 'Terminado',
-  cancelado: 'Cancelado',
-  aplazado: 'Aplazado',
-};
 
 const id = Astro.params.id ?? '';
 let evento: Evento | undefined;
@@ -39,7 +32,6 @@ try {
 
 // El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reagrupa.
 const grupos = agruparPorDia(partidos, 'UTC');
-const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const titulo = noExiste ? 'Evento no encontrado' : (evento?.nombre ?? 'Evento');
 const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)}` : '/calendario';
 ---
@@ -74,36 +66,7 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
                   <h2>{tituloDia(g.dia)}</h2>
                   <ul class="partidos">
                     {g.items.map((p) => (
-                      <li class="partido" data-inicio={p.inicio}>
-                        <p class="meta">
-                          {p.inicio && !Number.isNaN(Date.parse(p.inicio)) && (
-                            <time class="hora" datetime={p.inicio}>
-                              {fmtHora.format(new Date(p.inicio))}
-                            </time>
-                          )}
-                          <span class="formato">{p.formato}</span>
-                          <span class:list={['estado', p.estado]}>{ESTADOS[p.estado]}</span>
-                        </p>
-                        {p.equipos.length === 0 ? (
-                          <p class="nombre">{p.nombre}</p>
-                        ) : (
-                          <ul class="equipos">
-                            {p.equipos.map((e) => (
-                              <li>
-                                {e.logo ? (
-                                  <img src={e.logo} alt="" width="24" height="24" loading="lazy" />
-                                ) : (
-                                  <span class="sin-logo" />
-                                )}
-                                <span class="nombre">{e.nombre}</span>
-                                {(p.estado === 'en_directo' || p.estado === 'terminado') && (
-                                  <strong class="mapas">{e.mapas}</strong>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
+                      <PartidoItem partido={p} />
                     ))}
                   </ul>
                 </section>
@@ -118,7 +81,7 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
 </html>
 
 <script>
-  // Reagrupa los partidos ya pintados y reescribe las horas en la zona horaria del navegador.
+  // Reagrupa los partidos ya pintados por día en la zona horaria del navegador (las horas las reescribe Partido.astro).
   import { agruparPorDia, tituloDia } from '../../lib/ficha';
 
   const dias = document.getElementById('dias');
@@ -139,13 +102,9 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
         return seccion;
       }),
     );
-    const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
-    for (const t of dias.querySelectorAll<HTMLTimeElement>('time.hora')) {
-      t.textContent = fmtHora.format(new Date(t.dateTime));
-    }
     const zona = document.getElementById('zona');
     if (zona) {
-      zona.textContent = `Días y horas en tu zona horaria (${fmtHora.resolvedOptions().timeZone}).`;
+      zona.textContent = `Días y horas en tu zona horaria (${new Intl.DateTimeFormat().resolvedOptions().timeZone}).`;
     }
   }
 </script>
@@ -183,51 +142,6 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
   .ficha ul {
     padding: 0;
     list-style: none;
-  }
-  .ficha .partido {
-    padding: 0.5rem 0;
-    border-top: 1px solid #d4d4d4;
-  }
-  .ficha .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0 0 0.25rem;
-    font-size: 0.9rem;
-  }
-  .ficha .hora {
-    font-weight: bold;
-  }
-  .ficha .estado {
-    padding: 0 0.4rem;
-    border: 1px solid #a3a3a3;
-    border-radius: 0.25rem;
-  }
-  .ficha .estado.en_directo {
-    border-color: #b91c1c;
-    background: #b91c1c;
-    color: #fff;
-    font-weight: bold;
-  }
-  .ficha .equipos li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.15rem 0;
-  }
-  .ficha .equipos img,
-  .ficha .sin-logo {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-  }
-  .ficha .nombre {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow-wrap: anywhere;
   }
   .ficha .nota {
     font-size: 0.85rem;

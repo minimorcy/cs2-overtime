@@ -1,5 +1,33 @@
 ---
+import PartidoItem from '../components/Partido.astro';
+import { eventos, partidosDe } from '../lib/datos';
+import { tituloDia } from '../lib/ficha';
+import { eventosDelDia, leerDia, partidosDelDia } from '../lib/hoy';
+import type { Evento, Partido } from '../lib/pandascore';
 import { SITE_DESCRIPTION, SITE_NAME } from '../lib/site';
+
+const param = Astro.url.searchParams.get('dia');
+const dia = leerDia(param);
+// Con un día pedido en la dirección se titula con su fecha, aunque coincida con hoy.
+const esHoy = dia !== param;
+let grupos: { evento: Evento; partidos: Partido[] }[] = [];
+let aviso = '';
+try {
+  const todos = await eventos();
+  const resultados = await Promise.all(
+    eventosDelDia(todos.datos, dia).map(async (evento) => ({ evento, resultado: await partidosDe(evento.id) })),
+  );
+  grupos = resultados
+    .map(({ evento, resultado }) => ({ evento, partidos: partidosDelDia(resultado?.datos ?? [], dia) }))
+    .filter((g) => g.partidos.length > 0);
+  if (todos.obsoleto || resultados.some((r) => r.resultado?.obsoleto)) {
+    aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+  }
+} catch (error) {
+  // El detalle se queda en el log del servidor.
+  console.error('[portada]', error);
+  aviso = 'Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.';
+}
 ---
 
 <!doctype html>
@@ -11,10 +39,68 @@ import { SITE_DESCRIPTION, SITE_NAME } from '../lib/site';
     <title>{SITE_NAME}</title>
   </head>
   <body>
-    <main>
+    <main class="portada">
       <h1>{SITE_NAME}</h1>
       <p>{SITE_DESCRIPTION}</p>
-      <p><a href="/calendario">Calendario de eventos</a></p>
+      <nav><a href="/calendario">Calendario de eventos</a></nav>
+
+      <section id="hoy">
+        <h2>{esHoy ? 'Hoy' : tituloDia(dia)}</h2>
+        {aviso && <p class="aviso" role="status">{aviso}</p>}
+        {!aviso && grupos.length === 0 && <p>{esHoy ? 'Hoy no hay partidos.' : 'No hay partidos este día.'}</p>}
+        {
+          grupos.map((g) => (
+            <section class="evento">
+              <h3>
+                {g.evento.logo && <img src={g.evento.logo} alt="" width="24" height="24" />}
+                <a href={`/eventos/${g.evento.id}`}>{g.evento.nombre}</a>
+              </h3>
+              <ul class="partidos">
+                {g.partidos.map((p) => (
+                  <PartidoItem partido={p} />
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+        {grupos.length > 0 && <p class="nota">El día se cuenta en UTC; las horas, en tu zona horaria.</p>}
+      </section>
     </main>
   </body>
 </html>
+
+<style>
+  .portada {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+  }
+  h2::first-letter {
+    text-transform: uppercase;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+  h3 img {
+    flex: none;
+    object-fit: contain;
+  }
+  .partidos {
+    padding: 0;
+  }
+  .aviso {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #b45309;
+    background: #fef3c7;
+    color: #451a03;
+  }
+  .nota {
+    font-size: 0.85rem;
+    color: #525252;
+  }
+</style>

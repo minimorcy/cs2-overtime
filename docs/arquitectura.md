@@ -20,13 +20,17 @@ tests/e2e/      e2e (Playwright)
 
 | Ruta | Archivo | Qué hace |
 |---|---|---|
-| `/` | `src/pages/index.astro` | Portada de presentación, con enlace al calendario |
+| `/` | `src/pages/index.astro` | Portada: lista «Hoy» con los partidos del día y enlaces al calendario y a cada evento |
 | `/calendario` | `src/pages/calendario.astro` | Calendario mensual de eventos; el mes va en `?mes=AAAA-MM` |
 | `/eventos/[id]` | `src/pages/eventos/[id].astro` | Ficha de evento: sus partidos agrupados por día |
 
 El calendario se renderiza entero en el servidor, sin JavaScript en el navegador: lee los eventos de `src/lib/datos.ts` (la misma caché que `/api/events`, sin pasar por HTTP) y delega en `src/lib/calendario.ts`, que es lógica pura y en UTC: `leerMes` (parámetro inválido → mes actual), `mesVecino`, `eventosDelMes` (eventos cuyo intervalo toca el mes) y `rejillaDelMes` (días del mes, con evento o sin él, y los huecos antes del día 1). Si la caché sirve un dato obsoleto o no hay datos, la página muestra un aviso en vez de fallar.
 
-La ficha de evento lee los partidos con `partidosDe` de `src/lib/datos.ts` (la misma caché que `/api/events/[id]/matches`) y responde 404 si el id no es de un evento de tier S o A conocido. La agrupación es `agruparPorDia(items, zona?)` de `src/lib/ficha.ts`, pura y sin dependencias de servidor, porque se ejecuta en los dos lados: el servidor no conoce la zona horaria del navegador, así que pinta la lista agrupada en UTC, y un script de la página vuelve a llamar a la misma función sin zona (la del navegador) sobre los `<li data-inicio>` ya pintados, los mueve a sus nuevos grupos y reescribe las horas. Sin JavaScript la página se queda en UTC y lo indica. Es el único JavaScript que la ficha envía al navegador; no hay sondeo.
+La ficha de evento lee los partidos con `partidosDe` de `src/lib/datos.ts` (la misma caché que `/api/events/[id]/matches`) y responde 404 si el id no es de un evento de tier S o A conocido. La agrupación es `agruparPorDia(items, zona?)` de `src/lib/ficha.ts`, pura y sin dependencias de servidor, porque se ejecuta en los dos lados: el servidor no conoce la zona horaria del navegador, así que pinta la lista agrupada en UTC, y un script de la página vuelve a llamar a la misma función sin zona (la del navegador) sobre los `<li data-inicio>` ya pintados, y los mueve a sus nuevos grupos. Sin JavaScript la página se queda en UTC y lo indica. No hay sondeo.
+
+Cada partido lo pinta el componente `src/components/Partido.astro` (marcado, estilos y un script que reescribe las horas en la zona del navegador), que comparten la ficha y la portada.
+
+La portada calcula la lista «Hoy» en el servidor con `src/lib/hoy.ts` (puro, en UTC): `leerDia` lee el parámetro `dia` (por defecto, el día UTC actual), `eventosDelDia` se queda con los eventos en curso ese día y `partidosDelDia` con los partidos que empiezan en él. Los partidos de cada evento salen de `partidosDe`, así que la portada no añade peticiones a PandaScore más allá de esa caché (una por evento en curso cada 60 s como mucho).
 
 ## Datos: cliente de PandaScore
 

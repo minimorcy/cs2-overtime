@@ -4,7 +4,15 @@ Qué enseña cada pantalla de CS2 Overtime.
 
 ## Portada (`/`)
 
-De momento, una página de presentación con el nombre de la web, su descripción y un enlace al calendario. Aquí irán la sección «En directo» y la lista «Hoy» con los partidos del día.
+El nombre de la web, un enlace al **calendario de eventos** y la lista **«Hoy»**: los partidos del día de los eventos de tier S y A.
+
+- **Por evento**: los partidos van agrupados bajo el nombre y el logo de su evento, que enlaza a su ficha, y ordenados por hora.
+- **Cada partido** se ve igual que en la ficha: hora, formato (BO1, BO3, BO5), estado y los dos equipos con su logo; en directo y terminados, también los mapas ganados.
+- **Qué es «hoy»**: el día se cuenta en UTC, así que un partido de madrugada puede caer en el día vecino según tu zona horaria. Las horas sí van en la zona de tu navegador (sin JavaScript, en UTC).
+- **Otro día**: `/?dia=2026-12-27` muestra los partidos de ese día, con la fecha como título. Con un valor que no es una fecha se muestra hoy.
+- **Día sin partidos**: la página lo dice («Hoy no hay partidos.»).
+- **Avisos**: si no se han podido actualizar los datos se muestran los últimos guardados con un aviso; si no hay ninguno, un aviso de que no están disponibles.
+- Cabe en un móvil. El marcador no se actualiza solo todavía: hay que recargar la página. Aquí irá también la sección «En directo».
 
 ## Calendario (`/calendario`)
 

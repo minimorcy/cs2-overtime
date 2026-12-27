@@ -1,0 +1,115 @@
+---
+// Un partido como elemento de lista: hora, formato, estado y equipos. Lo usan la ficha y la portada.
+import type { EstadoPartido, Partido } from '../lib/pandascore';
+
+interface Props {
+  partido: Partido;
+}
+
+const ESTADOS: Record<EstadoPartido, string> = {
+  programado: 'Programado',
+  en_directo: 'En directo',
+  terminado: 'Terminado',
+  cancelado: 'Cancelado',
+  aplazado: 'Aplazado',
+};
+
+const p = Astro.props.partido;
+// El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reescribe la hora.
+const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+---
+
+<li class="partido" data-inicio={p.inicio}>
+  <p class="meta">
+    {
+      p.inicio && !Number.isNaN(Date.parse(p.inicio)) && (
+        <time class="hora" datetime={p.inicio}>
+          {fmtHora.format(new Date(p.inicio))}
+        </time>
+      )
+    }
+    <span class="formato">{p.formato}</span>
+    <span class:list={['estado', p.estado]}>{ESTADOS[p.estado]}</span>
+  </p>
+  {
+    p.equipos.length === 0 ? (
+      <p class="nombre">{p.nombre}</p>
+    ) : (
+      <ul class="equipos">
+        {p.equipos.map((e) => (
+          <li>
+            {e.logo ? (
+              <img src={e.logo} alt="" width="24" height="24" loading="lazy" />
+            ) : (
+              <span class="sin-logo" />
+            )}
+            <span class="nombre">{e.nombre}</span>
+            {(p.estado === 'en_directo' || p.estado === 'terminado') && <strong class="mapas">{e.mapas}</strong>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</li>
+
+<script>
+  // Horas en la zona horaria del navegador.
+  const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  for (const t of document.querySelectorAll<HTMLTimeElement>('time.hora')) {
+    t.textContent = fmtHora.format(new Date(t.dateTime));
+  }
+</script>
+
+<!-- is:global: la ficha mueve los partidos a secciones creadas por su script. -->
+<style is:global>
+  .partido {
+    padding: 0.5rem 0;
+    border-top: 1px solid #d4d4d4;
+    list-style: none;
+  }
+  .partido .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
+    font-size: 0.9rem;
+  }
+  .partido .hora {
+    font-weight: bold;
+  }
+  .partido .estado {
+    padding: 0 0.4rem;
+    border: 1px solid #a3a3a3;
+    border-radius: 0.25rem;
+  }
+  .partido .estado.en_directo {
+    border-color: #b91c1c;
+    background: #b91c1c;
+    color: #fff;
+    font-weight: bold;
+  }
+  .partido .equipos {
+    padding: 0;
+    list-style: none;
+  }
+  .partido .equipos li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+  }
+  .partido .equipos img,
+  .partido .sin-logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  .partido .nombre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+</style>
