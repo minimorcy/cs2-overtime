@@ -24,6 +24,6 @@
 
 ## Incidencias
 
-- **1.1 sin hacer: no hay `PANDASCORE_TOKEN` en el entorno** (ni en el proceso, ni en `.env`, ni en las variables de usuario o de máquina de Windows). La API responde `401 Invalid credentials` sin clave, así que **no está verificado** que el plan gratuito devuelva el estado `running` ni el marcador por mapas. El cambio no se cierra ni se abre PR hasta verificarlo.
+- **1.1 sin hacer: no hay `PANDASCORE_TOKEN` en el entorno** (ni en el proceso, ni en `.env`, ni en las variables de usuario o de máquina de Windows). La API responde `401 Invalid credentials` sin clave, así que **no está verificado** que el plan gratuito devuelva el estado `running` ni el marcador por mapas. Por instrucción de la fábrica (segundo intento, la clave sigue sin estar), el cambio se cierra con fixtures sintéticas y la verificación queda **pendiente del usuario**, anotada en el PR: con la clave, pedir `GET /csgo/matches/running` y comprobar `status: "running"` y `results[].score`; si el plan gratuito no los da, el directo del PRD no es viable tal cual.
 - sin delegar: tareas mecánicas pequeñas y dependientes del mismo archivo de diseño (2.1), hechas por la sesión para no gastar presupuesto.
 - **1.2 sin hacer**: por lo mismo, las fixtures de `tests/fixtures/` no son respuestas grabadas: están escritas a mano según la documentación pública de PandaScore. La conversión puede necesitar ajustes cuando se contraste con respuestas reales.
