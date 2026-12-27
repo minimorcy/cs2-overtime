@@ -2,7 +2,7 @@
 
 Web sencilla para seguir la escena competitiva de Counter-Strike 2: calendario de los torneos importantes (tier S y A), partidos de cada evento y marcador de los partidos en juego, sin registrarse.
 
-> **Estado**: en construcción. Hay la portada con la sección «En directo» y la lista «Hoy» de los partidos del día, el calendario mensual de eventos (`/calendario`), la ficha de cada evento con sus partidos (`/eventos/<id>`), el marcador en directo que se actualiza solo, los endpoints propios con caché y los avisos con los últimos datos cuando PandaScore falla; falta preparar el despliegue.
+> **Estado**: en construcción. Hay la portada con la sección «En directo» y la lista «Hoy» de los partidos del día, el calendario mensual de eventos (`/calendario`), la ficha de cada evento con sus partidos (`/eventos/<id>`), el marcador en directo que se actualiza solo, los endpoints propios con caché, los avisos con los últimos datos cuando PandaScore falla y el `Dockerfile` para desplegarla en Coolify.
 >
 > **Pendiente de verificar** con una clave real: que el plan gratuito devuelve el estado `running` y el marcador por mapas de los partidos en juego. Hasta entonces, `tests/fixtures/` contiene datos escritos a mano, no respuestas grabadas. El 2026-12-27 se comprobó con la API real (plan gratuito) la forma de torneos y partidos terminados, incluido el marcador final por mapas, y no hizo falta tocar la conversión; pero en dos intentos no había ningún partido en juego. Para grabar las fixtures cuando lo haya: `node --env-file-if-exists=.env scripts/grabar-fixtures.mjs` (sale con código 2 sin escribir nada si no hay directo).
 
@@ -75,6 +75,17 @@ touch tests/fixtures/.caida   # «tira» la API: al recargar salen el aviso y lo
 rm tests/fixtures/.caida      # la «levanta»: el aviso se va en 30 s como mucho
 ```
 
+### Despliegue
+
+El repo trae un `Dockerfile` listo para Coolify (o cualquier servidor con Docker):
+
+```bash
+docker build -t cs2-overtime .
+docker run --rm -p 4321:4321 -e PANDASCORE_TOKEN=<tu-clave> cs2-overtime
+```
+
+La clave se pasa al arrancar el contenedor, no en el build, y `/api/health` sirve de comprobación de salud. Los pasos en Coolify están en [docs/despliegue.md](docs/despliegue.md).
+
 ### Clave de PandaScore
 
 Regístrate en <https://pandascore.co>, y copia el token del panel de tu cuenta. El plan gratuito (1000 peticiones/hora) es suficiente.
@@ -90,9 +101,10 @@ npm run e2e      # e2e (Playwright), en tests/e2e/
 
 Los e2e construyen y arrancan la app solos con `PANDASCORE_MOCK=1`, así que no necesitan clave. La primera vez instala el navegador: `npx playwright install chromium`. Los del directo (`tests/e2e/directo.spec.ts`) adelantan el reloj del navegador para no esperar los 30 s del sondeo y retocan la respuesta de `/api/live` para simular el cambio de marcador. Los de la API caída (`tests/e2e/caida.spec.ts`) usan un segundo servidor en el puerto 4322, al que «tiran» la API simulada creando el archivo `tests/fixtures/.caida`.
 
-El CI (GitHub Actions) ejecuta todo lo anterior y el build en cada PR.
+El CI (GitHub Actions) ejecuta todo lo anterior y el build en cada PR; además construye la imagen de Docker, la arranca y comprueba `/api/health`.
 
 ## Documentación
 
 - [docs/uso.md](docs/uso.md): qué enseña cada pantalla.
 - [docs/arquitectura.md](docs/arquitectura.md): cómo está montada la app.
+- [docs/despliegue.md](docs/despliegue.md): despliegue en Coolify con Docker.

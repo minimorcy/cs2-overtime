@@ -1,0 +1,12 @@
+.git
+.github
+.factory
+.env*
+node_modules
+dist
+tests
+test-results
+playwright-report
+openspec
+docs
+*.md
