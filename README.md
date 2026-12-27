@@ -4,7 +4,7 @@ Web sencilla para seguir la escena competitiva de Counter-Strike 2: calendario d
 
 > **Estado**: en construcción. Hay una portada de presentación y el cliente de servidor de PandaScore (torneos de tier S y A y sus partidos); los endpoints propios, el calendario y el directo llegan en los cambios siguientes.
 >
-> **Pendiente de verificar** con una clave real: que el plan gratuito devuelve el estado `running` y el marcador por mapas de los partidos en juego. Hasta entonces, `tests/fixtures/` contiene datos escritos a mano, no respuestas grabadas.
+> **Pendiente de verificar** con una clave real: que el plan gratuito devuelve el estado `running` y el marcador por mapas de los partidos en juego. Hasta entonces, `tests/fixtures/` contiene datos escritos a mano, no respuestas grabadas. El 2026-12-27 se comprobó con la API real la forma de torneos y partidos terminados, pero no había ningún partido en juego. Para grabar las fixtures cuando lo haya: `node --env-file-if-exists=.env scripts/grabar-fixtures.mjs`.
 
 ## Requisitos
 
