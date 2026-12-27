@@ -44,7 +44,7 @@ La portada calcula la lista «Hoy» en el servidor con `src/lib/hoy.ts` (puro, e
 
 - **Modelo propio**: las respuestas se convierten con `aEvento` y `aPartido`, y el resto de la app no ve la forma de la API. Un `Evento` es un torneo de PandaScore (una fase: grupos, playoffs…) con nombre `liga + serie: torneo` y el logo de la liga. Un `Partido` lleva formato (`BO1`, `BO3`…), estado (`programado`, `en_directo`, `terminado`, `cancelado`, `aplazado`) y, por equipo, los mapas ganados.
 - **Filtro de tier**: además de pedirlo a la API, se descarta en local todo lo que no sea tier `s` o `a`.
-- **Modo mock** (`PANDASCORE_MOCK=1`): en lugar de llamar a la API se lee `tests/fixtures/<ruta con _>.json` (ver `tests/fixtures/README.md`).
+- **Modo mock** (`PANDASCORE_MOCK=1`): en lugar de llamar a la API se lee `tests/fixtures/<ruta con _>.json` (ver `tests/fixtures/README.md`). Si además `PANDASCORE_MOCK_CAIDA` es la ruta de un archivo que existe, toda petición simulada falla.
 - **Errores**: si falta `PANDASCORE_TOKEN` o la API no responde 2xx, se lanza un error; los endpoints sirven entonces el último dato en caché.
 - **Límite conocido**: una sola página de 100 resultados por petición, sin paginar.
 
@@ -66,13 +66,22 @@ Los tres primeros responden con la misma forma:
 ```
 
 - `actualizado`: cuándo se cargó el dato desde PandaScore.
-- `obsoleto: true`: el dato caducó, PandaScore falló al recargarlo y se sirve el último guardado. La interfaz lo usará para avisar.
+- `obsoleto: true`: el dato caducó, PandaScore falló al recargarlo y se sirve el último guardado. La interfaz lo usa para avisar.
 - **503** `{ "error": "…" }` si PandaScore falla y no hay nada guardado. El detalle del fallo solo va al log del servidor.
 - **404** en `/api/events/[id]/matches` si el id no es numérico o no es de un evento de `/api/events`: así nadie puede gastar el límite de PandaScore pidiendo ids arbitrarios.
 
 La caché (`src/lib/cache.ts`) es un `Map` en la memoria del proceso: se vacía al reiniciar y no se comparte entre instancias. Las peticiones simultáneas del mismo dato comparten una sola llamada a PandaScore. `src/lib/datos.ts` une el cliente con la caché y es lo que usan los endpoints. `/api/live` hace una sola petición (`/csgo/matches/running`) y la filtra con la lista de eventos ya guardada.
 
-**Límite conocido**: con un dato caducado y PandaScore caído, cada petición reintenta la carga.
+### Cuando PandaScore falla
+
+- **Qué cuenta como fallo**: cualquier respuesta que no sea 2xx (incluido el 429 del límite agotado), un error de red o que falte `PANDASCORE_TOKEN`.
+- **Dato guardado**: si la recarga de un dato caducado falla, `conCache` devuelve el último guardado con `obsoleto: true`. Las páginas lo leen y pintan su aviso («No se han podido actualizar los datos: se muestran los últimos guardados.»); el sondeo del directo hace lo mismo en el navegador.
+- **Espera tras un fallo** (`ESPERA_TRAS_FALLO`, 30 s): después de un fallo, la carga de esa clave no se reintenta hasta pasados 30 s; mientras tanto se sirve el dato guardado sin llamar a PandaScore. Así, con la API caída o el límite agotado, cada dato cuesta como mucho una petición cada 30 s, haya los visitantes que haya. La primera carga que va bien quita la espera.
+- **Sin dato guardado** (servidor recién arrancado): los endpoints responden 503 y las páginas pintan el aviso «Los datos no están disponibles ahora mismo», nunca un error sin tratar. Durante la espera tampoco se reintenta.
+
+**Límite conocido**: la espera es fija; no lee la cabecera `Retry-After` ni crece con los fallos seguidos.
+
+`CACHE_TTL_MS` fuerza la caducidad de todos los datos (es para pruebas).
 
 ### Sondeo del directo
 
@@ -88,4 +97,5 @@ La caché (`src/lib/cache.ts`) es un `Map` en la memoria del proceso: se vacía 
 ## Pruebas y CI
 
 - Playwright arranca la app con su `webServer` (`npm run build && npm run start`) en `http://127.0.0.1:4321` y con `PANDASCORE_MOCK=1`, para no depender de la API real.
+- **API caída**: un segundo `webServer` (el mismo build, en `http://127.0.0.1:4322`) arranca con `CACHE_TTL_MS=0` y `PANDASCORE_MOCK_CAIDA=tests/fixtures/.caida`. `tests/e2e/caida.spec.ts` carga las páginas, crea ese archivo señal (desde entonces la API simulada falla) y comprueba el aviso y los datos anteriores. Va en un servidor aparte porque la caída afecta a todo el proceso y los e2e corren en paralelo.
 - El workflow `CI` se ejecuta en cada PR: lint, tipos, unitarios, build y e2e.

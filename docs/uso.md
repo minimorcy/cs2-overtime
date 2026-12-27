@@ -2,6 +2,14 @@
 
 Qué enseña cada pantalla de CS2 Overtime.
 
+## Si los datos fallan
+
+La web saca los datos de PandaScore. Si ese servicio falla o se agota su límite de peticiones, ninguna pantalla se rompe:
+
+- **Con datos ya cargados**: se ven los últimos, con el aviso «No se han podido actualizar los datos: se muestran los últimos guardados.» (en «En directo», «No se ha podido actualizar el directo: se muestra lo último recibido.»). Pueden estar desfasados: un marcador o un estado puede no ser el actual.
+- **Sin datos todavía**: aviso «Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.» y la pantalla vacía.
+- **Recuperación**: la web lo reintenta sola cada 30 s; al recargar la página (o, en el directo, en la siguiente actualización automática) el aviso desaparece.
+
 ## Portada (`/`)
 
 El nombre de la web, un enlace al **calendario de eventos**, la sección **«En directo»** y la lista **«Hoy»**: los partidos del día de los eventos de tier S y A.

@@ -18,16 +18,27 @@ interface Entrada {
 
 const entradas = new Map<string, Entrada>();
 const cargas = new Map<string, Promise<Entrada>>();
+/** Cuándo falló la última carga de cada clave. */
+const fallos = new Map<string, number>();
 
-// shortcut: con el dato caducado y la API caída cada petición reintenta la carga; añadir una espera entre reintentos si se agota el límite de PandaScore.
+/** Tras un fallo no se reintenta la carga hasta pasado este tiempo: con PandaScore caído o el límite agotado, los visitantes no multiplican las peticiones. */
+export const ESPERA_TRAS_FALLO = 30_000;
+
 export async function conCache<T>(
   clave: string,
   ttl: number,
   cargar: () => Promise<T>,
 ): Promise<Cacheado<T>> {
+  // CACHE_TTL_MS fuerza la caducidad de todo; es para pruebas (los e2e de la API caída usan 0).
+  const forzado = process.env.CACHE_TTL_MS;
+  if (forzado && Number(forzado) >= 0) ttl = Number(forzado);
+
   let entrada = entradas.get(clave);
   let obsoleto = false;
-  if (!entrada || Date.now() - entrada.en >= ttl) {
+  if (Date.now() - (fallos.get(clave) ?? -Infinity) < ESPERA_TRAS_FALLO) {
+    if (!entrada) throw new Error(`[cache] ${clave}: en espera tras un fallo`);
+    obsoleto = true;
+  } else if (!entrada || Date.now() - entrada.en >= ttl) {
     let carga = cargas.get(clave);
     if (!carga) {
       carga = Promise.resolve()
@@ -35,7 +46,12 @@ export async function conCache<T>(
         .then((datos) => {
           const nueva = { datos, en: Date.now() };
           entradas.set(clave, nueva);
+          fallos.delete(clave);
           return nueva;
+        })
+        .catch((error) => {
+          fallos.set(clave, Date.now());
+          throw error;
         })
         .finally(() => cargas.delete(clave));
       cargas.set(clave, carga);
@@ -59,6 +75,7 @@ export async function conCache<T>(
 export function vaciarCache(): void {
   entradas.clear();
   cargas.clear();
+  fallos.clear();
 }
 
 const json = (cuerpo: unknown, status = 200) =>
