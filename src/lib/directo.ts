@@ -9,6 +9,14 @@ export const ESTADOS: Record<EstadoPartido, string> = {
   aplazado: 'Aplazado',
 };
 
+/** El equipo con más mapas de un partido terminado; `undefined` si no ha terminado o hay empate. */
+export function ganador(p: Partido): number | undefined {
+  if (p.estado !== 'terminado') return undefined;
+  const max = Math.max(...p.equipos.map((e) => e.mapas));
+  const primeros = p.equipos.filter((e) => e.mapas === max);
+  return primeros.length === 1 ? primeros[0].id : undefined;
+}
+
 const INTERVALO = 30_000;
 const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
 
@@ -41,12 +49,12 @@ export function crearPartido(p: Partido): HTMLLIElement {
   }
   const equipos = el('ul', 'equipos');
   for (const e of p.equipos) {
-    const fila = el('li', '');
+    const fila = el('li', e.id === ganador(p) ? 'ganador' : '');
     if (e.logo) {
       const img = el('img', '');
       img.src = e.logo;
       img.alt = '';
-      img.width = img.height = 24;
+      img.width = img.height = 28;
       fila.append(img);
     } else {
       fila.append(el('span', 'sin-logo'));

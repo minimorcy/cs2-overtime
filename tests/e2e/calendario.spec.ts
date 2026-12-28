@@ -70,6 +70,6 @@ test('El calendario cabe en un móvil', async ({ page }) => {
 
 test('la portada enlaza al calendario', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Calendario' }).click();
+  await page.getByRole('link', { name: 'Calendario de eventos' }).click();
   await expect(page).toHaveURL(/\/calendario$/);
 });
