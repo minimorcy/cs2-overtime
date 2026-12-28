@@ -2,7 +2,7 @@
 import PartidoItem from '../components/Partido.astro';
 import { enDirecto, eventos, partidosDe } from '../lib/datos';
 import { tituloDia } from '../lib/ficha';
-import { eventosDelDia, leerDia, partidosDelDia } from '../lib/hoy';
+import { eventosDelDia, leerDia, partidosDelDia, ultimosResultados, ultimosTerminados } from '../lib/hoy';
 import type { Evento, Partido } from '../lib/pandascore';
 import { SITE_DESCRIPTION, SITE_NAME } from '../lib/site';
 
@@ -11,7 +11,10 @@ const dia = leerDia(param);
 // Con un día pedido en la dirección se titula con su fecha, aunque coincida con hoy.
 const esHoy = dia !== param;
 let grupos: { evento: Evento; partidos: Partido[] }[] = [];
+/** «Últimos resultados»: solo se rellena si el día no tiene partidos. */
+let anteriores: typeof grupos = [];
 let aviso = '';
+const fmtFin = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 let vivos: Partido[] = [];
 let directoAlDia = false;
 try {
@@ -31,6 +34,22 @@ try {
     .filter((g) => g.partidos.length > 0);
   if (todos.obsoleto || resultados.some((r) => r.resultado?.obsoleto)) {
     aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+  }
+  // Un día sin partidos (un parón, un descanso) no deja la portada vacía.
+  if (grupos.length === 0) {
+    const terminados = await Promise.all(
+      ultimosTerminados(todos.datos, dia).map(async (evento) => ({
+        evento,
+        partidos: (await partidosDe(evento.id))?.datos ?? [],
+      })),
+    );
+    const ultimos = ultimosResultados(
+      terminados.flatMap((t) => t.partidos),
+      dia,
+    );
+    anteriores = terminados
+      .map(({ evento }) => ({ evento, partidos: ultimos.filter((p) => p.eventoId === evento.id) }))
+      .filter((g) => g.partidos.length > 0);
   }
 } catch (error) {
   // El detalle se queda en el log del servidor.
@@ -85,6 +104,33 @@ try {
         }
         {grupos.length > 0 && <p class="nota">El día se cuenta en UTC; las horas, en tu zona horaria.</p>}
       </section>
+
+      {
+        anteriores.length > 0 && (
+          <section id="resultados">
+            <h2>Últimos resultados</h2>
+            {anteriores.map((g) => (
+              <section class="evento">
+                <h3>
+                  {g.evento.logo && <img src={g.evento.logo} alt="" width="24" height="24" />}
+                  <a href={`/eventos/${g.evento.id}`}>{g.evento.nombre}</a>
+                </h3>
+                {/* Los partidos solo llevan la hora: la fecha la da el fin del evento. */}
+                {g.evento.fin && (
+                  <p class="nota">
+                    Terminó el <time datetime={g.evento.fin}>{fmtFin.format(new Date(g.evento.fin))}</time>
+                  </p>
+                )}
+                <ul class="partidos">
+                  {g.partidos.map((p) => (
+                    <PartidoItem partido={p} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </section>
+        )
+      }
     </main>
   </body>
 </html>

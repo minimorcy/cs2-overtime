@@ -119,14 +119,24 @@ async function pedir<T>(ruta: string, filtro = ''): Promise<T[]> {
   return res.json();
 }
 
-/** Torneos de tier S y A en curso y próximos. */
+/** Los torneos terminados se piden hasta estos días atrás: hay cientos y solo se lee una página. */
+export const DIAS_TERMINADOS = 90;
+
+/** Torneos de tier S y A en curso, próximos y terminados en los últimos 90 días. */
 export async function obtenerEventos(): Promise<Evento[]> {
-  const filtro = '&filter[tier]=s,a&sort=begin_at';
-  const [enCurso, proximos] = await Promise.all([
-    pedir<PsTorneo>('tournaments/running', filtro),
-    pedir<PsTorneo>('tournaments/upcoming', filtro),
+  const tier = '&filter[tier]=s,a';
+  const ahora = Date.now();
+  const desde = new Date(ahora - DIAS_TERMINADOS * 86_400_000).toISOString();
+  const [enCurso, proximos, terminados] = await Promise.all([
+    pedir<PsTorneo>('tournaments/running', `${tier}&sort=begin_at`),
+    pedir<PsTorneo>('tournaments/upcoming', `${tier}&sort=begin_at`),
+    // Los más recientes primero: con sort=begin_at la página traería los más antiguos.
+    pedir<PsTorneo>(
+      'tournaments/past',
+      `${tier}&range[end_at]=${desde},${new Date(ahora).toISOString()}&sort=-end_at`,
+    ),
   ]);
-  return [...enCurso, ...proximos].filter((t) => esTierImportante(t.tier)).map(aEvento);
+  return [...enCurso, ...proximos, ...terminados].filter((t) => esTierImportante(t.tier)).map(aEvento);
 }
 
 /** Partidos de un torneo, por orden de inicio. */

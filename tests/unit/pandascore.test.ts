@@ -81,13 +81,38 @@ test('Torneos de tier inferior descartados', async () => {
     Response.json(
       url.includes('running')
         ? [torneo(1, 's'), torneo(2, 'b')]
-        : [torneo(3, 'a'), torneo(4, null)],
+        : url.includes('upcoming')
+          ? [torneo(3, 'a'), torneo(4, null)]
+          : [torneo(5, 's'), torneo(6, 'c')],
     ),
   );
   vi.stubGlobal('fetch', fetchFalso);
 
-  expect((await obtenerEventos()).map((e) => e.id)).toEqual([1, 3]);
+  expect((await obtenerEventos()).map((e) => e.id)).toEqual([1, 3, 5]);
   expect(fetchFalso.mock.calls[0][0]).toContain('filter[tier]=s,a');
+});
+
+test('Petición de terminados acotada a 90 días', async () => {
+  vi.stubEnv('PANDASCORE_MOCK', '');
+  vi.stubEnv('PANDASCORE_TOKEN', 'clave');
+  const fetchFalso = vi.fn<(url: string) => Promise<Response>>(async () => Response.json([]));
+  vi.stubGlobal('fetch', fetchFalso);
+
+  await obtenerEventos();
+  const url = fetchFalso.mock.calls.map((c) => c[0]).find((u) => u.includes('tournaments/past'));
+  expect(url).toContain('filter[tier]=s,a');
+  expect(url).toContain('sort=-end_at');
+  const [, desde, hasta] = /range\[end_at\]=([^,&]+),([^&]+)/.exec(url ?? '') ?? [];
+  expect(Date.parse(hasta) - Date.parse(desde)).toBe(90 * 86_400_000);
+  expect(Math.abs(Date.now() - Date.parse(hasta))).toBeLessThan(60_000);
+});
+
+test('Eventos terminados desde fixtures', async () => {
+  vi.stubEnv('PANDASCORE_MOCK', '1');
+  const eventos = await obtenerEventos();
+  // 1005 es el terminado de tier S; 1006, el terminado de tier B.
+  expect(eventos.find((e) => e.id === 1005)).toMatchObject({ tier: 's', fin: '2026-11-15T22:00:00Z' });
+  expect(eventos.some((e) => e.id === 1006)).toBe(false);
 });
 
 test('Torneos y partidos desde fixtures', async () => {
@@ -97,7 +122,7 @@ test('Torneos y partidos desde fixtures', async () => {
   vi.stubGlobal('fetch', fetchFalso);
 
   const eventos = await obtenerEventos();
-  expect(eventos.map((e) => e.tier)).toEqual(['s', 'a']);
+  expect(eventos.map((e) => e.tier)).toEqual(['s', 'a', 's']);
 
   const partidos = await obtenerPartidos(eventos[0].id);
   expect(partidos.length).toBeGreaterThan(0);
