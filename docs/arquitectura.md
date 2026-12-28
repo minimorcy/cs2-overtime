@@ -32,13 +32,15 @@ Cada partido lo pinta el componente `src/components/Partido.astro` (marcado, est
 
 La portada calcula la lista «Hoy» en el servidor con `src/lib/hoy.ts` (puro, en UTC): `leerDia` lee el parámetro `dia` (por defecto, el día UTC actual), `eventosDelDia` se queda con los eventos en curso ese día y `partidosDelDia` con los partidos que empiezan en él. Los partidos de cada evento salen de `partidosDe`, así que la portada no añade peticiones a PandaScore más allá de esa caché (una por evento en curso cada 60 s como mucho).
 
+Si el día no tiene partidos, la portada añade «Últimos resultados»: `ultimosTerminados` elige los 3 eventos que acabaron más recientemente antes de ese día y `ultimosResultados` los 10 últimos partidos terminados de ellos. Son como mucho 3 peticiones más por minuto, y solo en días sin partidos.
+
 ## Datos: cliente de PandaScore
 
 `src/lib/pandascore.ts` es código de servidor (no se importa desde nada que llegue al navegador):
 
 | Función | Qué devuelve | Peticiones a PandaScore |
 |---|---|---|
-| `obtenerEventos()` | `Evento[]`: torneos de tier S y A en curso y próximos | `/csgo/tournaments/running` y `/csgo/tournaments/upcoming` con `filter[tier]=s,a` |
+| `obtenerEventos()` | `Evento[]`: torneos de tier S y A en curso, próximos y terminados en los últimos 90 días | `/csgo/tournaments/running`, `/csgo/tournaments/upcoming` y `/csgo/tournaments/past` (con `range[end_at]` y `sort=-end_at`), los tres con `filter[tier]=s,a` |
 | `obtenerPartidos(eventoId)` | `Partido[]` de ese torneo, por orden de inicio | `/csgo/matches` con `filter[tournament_id]` |
 | `obtenerEnDirecto()` | `Partido[]` en juego, de cualquier torneo | `/csgo/matches/running` |
 

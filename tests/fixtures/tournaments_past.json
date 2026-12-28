@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1005,
+    "name": "Playoffs",
+    "tier": "s",
+    "begin_at": "2026-11-12T12:00:00Z",
+    "end_at": "2026-11-15T22:00:00Z",
+    "league": { "id": 14, "name": "Major Imaginario", "image_url": "https://cdn.example.test/major.png" },
+    "serie": { "id": 104, "full_name": "Otoño 2026" }
+  },
+  {
+    "id": 1006,
+    "name": "Finals",
+    "tier": "b",
+    "begin_at": "2026-11-20T12:00:00Z",
+    "end_at": "2026-11-22T22:00:00Z",
+    "league": { "id": 11, "name": "Liga Menor", "image_url": null },
+    "serie": { "id": 105, "full_name": "Season 2 2026" }
+  }
+]

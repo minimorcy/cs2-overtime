@@ -7,7 +7,7 @@ test('eventos', async ({ request }) => {
   expect(res.status()).toBe(200);
   const { datos, obsoleto } = await res.json();
   expect(obsoleto).toBe(false);
-  expect(datos.map((e: { id: number }) => e.id)).toEqual([1001, 1003]);
+  expect(datos.map((e: { id: number }) => e.id)).toEqual([1001, 1003, 1005]);
 });
 
 test('partidos de un evento', async ({ request }) => {

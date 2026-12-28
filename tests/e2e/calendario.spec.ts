@@ -33,6 +33,25 @@ test('Al cambiar de mes cambian los eventos', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('diciembre de 2026');
 });
 
+test('Mes pasado con un evento terminado', async ({ page }) => {
+  // Fixtures: el evento 1005 («Major Imaginario», tier S) terminó el 15 de noviembre de 2026.
+  await page.goto('/calendario?mes=2026-11');
+  const evento = page.locator('.eventos li').filter({ hasText: 'Major Imaginario' });
+  await expect(evento).toHaveCount(1);
+  await expect(evento).toContainText('12 nov 2026');
+  await expect(evento).toContainText('15 nov 2026');
+  await expect(evento.locator('img')).toHaveAttribute('src', 'https://cdn.example.test/major.png');
+  // El terminado de tier B de noviembre no aparece.
+  await expect(page.getByText('Liga Menor')).toHaveCount(0);
+
+  await evento.getByRole('link').click();
+  await expect(page).toHaveURL(/\/eventos\/1005$/);
+  const partidos = page.locator('li.partido');
+  await expect(partidos).toHaveCount(3);
+  await expect(partidos.locator('.estado')).toHaveText(['Terminado', 'Terminado', 'Terminado']);
+  await expect(partidos.last().locator('.equipos li')).toHaveText([/Alfa\s*3/, /Gamma\s*1/]);
+});
+
 test('Mes sin eventos', async ({ page }) => {
   await page.goto('/calendario?mes=2026-06');
   await expect(page.getByText('No hay eventos este mes.')).toBeVisible();

@@ -52,9 +52,16 @@ const guardar = (nombre, datos) =>
   );
 
 const tier = "&filter[tier]=s,a&sort=begin_at";
-const [enCurso, proximos, enJuego] = await Promise.all([
+// Los terminados, como en src/lib/pandascore.ts: los de los últimos 90 días, el más reciente primero.
+const ahora = Date.now();
+const hace90 = new Date(ahora - 90 * 86_400_000).toISOString();
+const [enCurso, proximos, terminados, enJuego] = await Promise.all([
   pedir("tournaments/running", tier),
   pedir("tournaments/upcoming", tier),
+  pedir(
+    "tournaments/past",
+    `&filter[tier]=s,a&range[end_at]=${hace90},${new Date(ahora).toISOString()}&sort=-end_at`,
+  ),
   pedir("matches/running", "&sort=begin_at"),
 ]);
 
@@ -66,10 +73,12 @@ if (!enJuego.length) {
   );
   process.exitCode = 2;
 } else {
-  // Partidos de los torneos de tier S y A en curso (o, si no hay, del primero próximo).
-  const ids = (enCurso.length ? enCurso : proximos.slice(0, 1)).map(
-    (t) => t.id,
-  );
+  // Partidos de los torneos de tier S y A en curso (o, si no hay, del primero próximo)
+  // y del terminado más reciente.
+  const ids = [
+    ...(enCurso.length ? enCurso : proximos.slice(0, 1)),
+    ...terminados.slice(0, 1),
+  ].map((t) => t.id);
   const partidos = ids.length
     ? await pedir(
         "matches",
@@ -80,6 +89,7 @@ if (!enJuego.length) {
   await Promise.all([
     guardar("tournaments_running", enCurso.map(torneo)),
     guardar("tournaments_upcoming", proximos.map(torneo)),
+    guardar("tournaments_past", terminados.map(torneo)),
     guardar("matches_running", enJuego.map(partido)),
     guardar("matches", partidos.map(partido)),
   ]);
@@ -89,7 +99,7 @@ if (!enJuego.length) {
       .map(([k, v]) => `${k}: ${v.length}`)
       .join(", ");
   console.log(
-    `Torneos S/A en curso: ${enCurso.length} · próximos: ${proximos.length}`,
+    `Torneos S/A en curso: ${enCurso.length} · próximos: ${proximos.length} · terminados: ${terminados.length}`,
   );
   console.log(
     `Partidos de ${ids.join(", ") || "—"}: ${partidos.length} (${cuenta(partidos, "status")})`,

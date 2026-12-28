@@ -46,7 +46,7 @@ El navegador nunca llama a PandaScore: los datos salen de estos endpoints, que e
 
 | Endpoint | Qué devuelve |
 |---|---|
-| `/api/events` | Torneos de tier S y A en curso y próximos |
+| `/api/events` | Torneos de tier S y A en curso, próximos y terminados en los últimos 90 días |
 | `/api/events/<id>/matches` | Partidos de ese evento (404 si el id no es de un evento de `/api/events`) |
 | `/api/live` | Partidos en juego de esos eventos |
 | `/api/health` | `{ "estado": "ok" }` si el servidor responde |

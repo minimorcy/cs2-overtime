@@ -6,4 +6,6 @@ Respuestas que sirve el modo `PANDASCORE_MOCK=1`. El nombre del archivo es la ru
 
 `.caida` (ignorado por git) no es una fixture: es el archivo señal que crean los e2e de la API caída (`PANDASCORE_MOCK_CAIDA`); mientras existe, la API simulada falla.
 
+`tournaments_past.json` lleva un torneo terminado de tier S (1005, noviembre de 2026, con tres partidos terminados en `matches.json`) y otro de tier B, que se descarta. El modo mock no aplica el rango de 90 días: sirve el archivo entero.
+
 `matches_running.json` lleva un partido en juego de un torneo de tier S y otro de un torneo de tier B, para comprobar que `/api/live` descarta el segundo.

@@ -22,13 +22,13 @@ El nombre de la web, un enlace al **calendario de eventos**, la sección **«En 
 - **Cada partido** se ve igual que en la ficha: hora, formato (BO1, BO3, BO5), estado y los dos equipos con su logo; en directo y terminados, también los mapas ganados.
 - **Qué es «hoy»**: el día se cuenta en UTC, así que un partido de madrugada puede caer en el día vecino según tu zona horaria. Las horas sí van en la zona de tu navegador (sin JavaScript, en UTC).
 - **Otro día**: `/?dia=2026-12-27` muestra los partidos de ese día, con la fecha como título. Con un valor que no es una fecha se muestra hoy.
-- **Día sin partidos**: la página lo dice («Hoy no hay partidos.»).
+- **Día sin partidos**: la página lo dice («Hoy no hay partidos.») y enseña debajo **«Últimos resultados»**: los 10 últimos partidos terminados de los 3 eventos de tier S y A que acabaron más recientemente, agrupados por evento, con el enlace a su ficha.
 - **Avisos**: si no se han podido actualizar los datos se muestran los últimos guardados con un aviso; si no hay ninguno, un aviso de que no están disponibles.
 - Cabe en un móvil.
 
 ## Calendario (`/calendario`)
 
-Vista mensual de los torneos de tier S y A en curso y próximos.
+Vista mensual de los torneos de tier S y A en curso, próximos y terminados en los últimos 90 días.
 
 - **Rejilla del mes** (de lunes a domingo): los días en los que hay algún evento aparecen resaltados.
 - **Lista de eventos** del mes: nombre (enlaza a la ficha del evento), fechas de inicio y fin, y logo de la liga. Un evento que cruza de mes aparece en los dos. Uno sin fecha de fin muestra solo su día de inicio.
@@ -37,7 +37,7 @@ Vista mensual de los torneos de tier S y A en curso y próximos.
 - **Avisos**: si no se han podido actualizar los datos se muestran los últimos guardados con un aviso; si no hay ninguno, un aviso de que no están disponibles y el calendario vacío.
 - Funciona sin JavaScript y cabe en un móvil sin desplazamiento horizontal.
 
-Las fechas van en UTC: un evento que empieza cerca de medianoche puede caer en el día vecino según tu zona horaria. Solo salen torneos en curso y próximos, así que los meses pasados quedan vacíos.
+Las fechas van en UTC: un evento que empieza cerca de medianoche puede caer en el día vecino según tu zona horaria. Los torneos terminados salen solo si acabaron en los últimos 90 días: los meses anteriores quedan vacíos.
 
 ## Ficha de evento (`/eventos/<id>`)
 

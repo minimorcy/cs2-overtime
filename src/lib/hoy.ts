@@ -19,6 +19,27 @@ export function eventosDelDia(eventos: Evento[], dia: string): Evento[] {
   );
 }
 
+/** Los eventos terminados antes del día, del más reciente al más antiguo. */
+export function ultimosTerminados(eventos: Evento[], dia: string, max = 3): Evento[] {
+  const desde = Date.parse(`${dia}T00:00:00Z`);
+  // Sin fecha de fin da NaN y no pasa el filtro.
+  const fin = (e: Evento) => Date.parse(e.fin ?? '');
+  return eventos
+    .filter((e) => fin(e) < desde)
+    .sort((a, b) => fin(b) - fin(a))
+    .slice(0, max);
+}
+
+/** Los partidos terminados que empezaron antes del día, del más reciente al más antiguo. */
+export function ultimosResultados(partidos: Partido[], dia: string, max = 10): Partido[] {
+  const desde = Date.parse(`${dia}T00:00:00Z`);
+  const t = (p: Partido) => Date.parse(p.inicio ?? '');
+  return partidos
+    .filter((p) => p.estado === 'terminado' && t(p) < desde)
+    .sort((a, b) => t(b) - t(a))
+    .slice(0, max);
+}
+
 /** Partidos que empiezan ese día (UTC), por hora de inicio. */
 export function partidosDelDia(partidos: Partido[], dia: string): Partido[] {
   const desde = Date.parse(`${dia}T00:00:00Z`);
