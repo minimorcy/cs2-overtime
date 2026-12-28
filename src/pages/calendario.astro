@@ -1,0 +1,174 @@
+---
+import { claveMes, eventosDelMes, leerMes, mesVecino, rejillaDelMes } from '../lib/calendario';
+import { eventos } from '../lib/datos';
+import type { Evento } from '../lib/pandascore';
+import { SITE_NAME } from '../lib/site';
+
+const mes = leerMes(Astro.url.searchParams.get('mes'));
+
+let todos: Evento[] = [];
+let aviso = '';
+try {
+  const resultado = await eventos();
+  todos = resultado.datos;
+  if (resultado.obsoleto) {
+    aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+  }
+} catch (error) {
+  // El detalle se queda en el log del servidor.
+  console.error('[calendario]', error);
+  aviso = 'Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.';
+}
+
+const delMes = eventosDelMes(todos, mes);
+const { huecos, dias } = rejillaDelMes(delMes, mes);
+
+const titulo = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+  new Date(Date.UTC(mes.anio, mes.mes - 1, 1)),
+);
+const fmtDia = new Intl.DateTimeFormat('es', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const enlace = (delta: number) => `/calendario?mes=${claveMes(mesVecino(mes, delta))}`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={`Torneos de CS2 de tier S y A en ${titulo}`} />
+    <title>{`Calendario: ${titulo} · ${SITE_NAME}`}</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">{SITE_NAME}</a></p>
+      <h1>{titulo}</h1>
+      <nav aria-label="Cambiar de mes">
+        <a href={enlace(-1)} rel="prev">← Mes anterior</a>
+        <a href={enlace(1)} rel="next">Mes siguiente →</a>
+      </nav>
+
+      {aviso && <p class="aviso" role="status">{aviso}</p>}
+
+      <ol class="rejilla" aria-label={`Días de ${titulo}`}>
+        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => <li class="cabecera" aria-hidden="true">{d}</li>)}
+        {Array.from({ length: huecos }, () => <li aria-hidden="true" />)}
+        {
+          dias.map(({ dia, conEvento }) => (
+            <li class:list={['dia', { 'con-evento': conEvento }]}>
+              {dia}
+              {conEvento && <span class="oculto"> (con evento)</span>}
+            </li>
+          ))
+        }
+      </ol>
+
+      <h2>Eventos</h2>
+      {
+        delMes.length === 0 ? (
+          <p>No hay eventos este mes.</p>
+        ) : (
+          <ul class="eventos">
+            {delMes.map((e) => (
+              <li>
+                {e.logo && <img src={e.logo} alt="" width="40" height="40" loading="lazy" />}
+                <div>
+                  <a href={`/eventos/${e.id}`}>
+                    <strong>{e.nombre}</strong>
+                  </a>
+                  <br />
+                  {e.inicio && <time datetime={e.inicio}>{fmtDia.format(new Date(e.inicio))}</time>}
+                  {e.fin && fmtDia.format(new Date(e.fin)) !== fmtDia.format(new Date(e.inicio ?? e.fin)) && (
+                    <>
+                      {' – '}
+                      <time datetime={e.fin}>{fmtDia.format(new Date(e.fin))}</time>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+  }
+  h1::first-letter {
+    text-transform: uppercase;
+  }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .aviso {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #b45309;
+    background: #fef3c7;
+    color: #451a03;
+  }
+  .rejilla {
+    display: grid;
+    /* minmax(0, …): las columnas encogen en móvil en vez de desbordar */
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+  .rejilla li {
+    padding: 0.5rem 0;
+  }
+  .cabecera {
+    font-weight: bold;
+  }
+  .dia {
+    border: 1px solid #d4d4d4;
+    border-radius: 0.25rem;
+  }
+  .con-evento {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+    font-weight: bold;
+  }
+  .eventos {
+    padding: 0;
+    list-style: none;
+  }
+  .eventos li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid #d4d4d4;
+  }
+  .eventos img {
+    flex: none;
+    object-fit: contain;
+  }
+  .eventos div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

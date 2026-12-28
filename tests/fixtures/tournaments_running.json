@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1001,
+    "name": "Playoffs",
+    "tier": "s",
+    "begin_at": "2026-12-26T12:00:00Z",
+    "end_at": "2026-12-30T22:00:00Z",
+    "league": { "id": 10, "name": "Copa Ficticia", "image_url": "https://cdn.example.test/copa.png" },
+    "serie": { "id": 100, "full_name": "Invierno 2026" }
+  },
+  {
+    "id": 1002,
+    "name": "Group Stage",
+    "tier": "b",
+    "begin_at": "2026-12-20T12:00:00Z",
+    "end_at": "2026-12-28T22:00:00Z",
+    "league": { "id": 11, "name": "Liga Menor", "image_url": null },
+    "serie": { "id": 101, "full_name": "Season 3 2026" }
+  }
+]

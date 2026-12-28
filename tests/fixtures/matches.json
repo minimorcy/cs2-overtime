@@ -1,0 +1,64 @@
+[
+  {
+    "id": 5001,
+    "tournament_id": 1001,
+    "name": "Semifinal 1: ALFA vs BETA",
+    "status": "finished",
+    "number_of_games": 3,
+    "scheduled_at": "2026-12-26T15:00:00Z",
+    "begin_at": "2026-12-26T15:04:00Z",
+    "opponents": [
+      { "type": "Team", "opponent": { "id": 1, "name": "Alfa", "image_url": "https://cdn.example.test/alfa.png" } },
+      { "type": "Team", "opponent": { "id": 2, "name": "Beta", "image_url": "https://cdn.example.test/beta.png" } }
+    ],
+    "results": [
+      { "team_id": 1, "score": 2 },
+      { "team_id": 2, "score": 1 }
+    ]
+  },
+  {
+    "id": 5002,
+    "tournament_id": 1001,
+    "name": "Semifinal 2: GAMMA vs DELTA",
+    "status": "running",
+    "number_of_games": 3,
+    "scheduled_at": "2026-12-27T15:00:00Z",
+    "begin_at": "2026-12-27T15:02:00Z",
+    "opponents": [
+      { "type": "Team", "opponent": { "id": 3, "name": "Gamma", "image_url": "https://cdn.example.test/gamma.png" } },
+      { "type": "Team", "opponent": { "id": 4, "name": "Delta", "image_url": null } }
+    ],
+    "results": [
+      { "team_id": 3, "score": 1 },
+      { "team_id": 4, "score": 0 }
+    ]
+  },
+  {
+    "id": 5003,
+    "tournament_id": 1001,
+    "name": "Final: TBD vs TBD",
+    "status": "not_started",
+    "number_of_games": 5,
+    "scheduled_at": "2026-12-30T18:00:00Z",
+    "begin_at": null,
+    "opponents": [],
+    "results": []
+  },
+  {
+    "id": 5004,
+    "tournament_id": 1003,
+    "name": "Opening: ALFA vs GAMMA",
+    "status": "not_started",
+    "number_of_games": 1,
+    "scheduled_at": "2027-01-10T10:00:00Z",
+    "begin_at": null,
+    "opponents": [
+      { "type": "Team", "opponent": { "id": 1, "name": "Alfa", "image_url": "https://cdn.example.test/alfa.png" } },
+      { "type": "Team", "opponent": { "id": 3, "name": "Gamma", "image_url": "https://cdn.example.test/gamma.png" } }
+    ],
+    "results": [
+      { "team_id": 1, "score": 0 },
+      { "team_id": 3, "score": 0 }
+    ]
+  }
+]
