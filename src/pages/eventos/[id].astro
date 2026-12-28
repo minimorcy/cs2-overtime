@@ -1,5 +1,6 @@
 ---
 import PartidoItem from '../../components/Partido.astro';
+import Base from '../../layouts/Base.astro';
 import { eventos, partidosDe } from '../../lib/datos';
 import { agruparPorDia, tituloDia } from '../../lib/ficha';
 import type { Evento, Partido } from '../../lib/pandascore';
@@ -36,49 +37,37 @@ const titulo = noExiste ? 'Evento no encontrado' : (evento?.nombre ?? 'Evento');
 const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)}` : '/calendario';
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={`Partidos de ${titulo}`} />
-    <title>{`${titulo} · ${SITE_NAME}`}</title>
-  </head>
-  <body>
-    <main class="ficha">
-      <p><a href="/">{SITE_NAME}</a></p>
-      <h1>
-        {evento?.logo && <img src={evento.logo} alt="" width="40" height="40" />}
-        {titulo}
-      </h1>
-      <nav><a href={calendario}>← Calendario</a></nav>
+<Base title={`${titulo} · ${SITE_NAME}`} description={`Partidos de ${titulo}`}>
+  <p class="volver"><a href={calendario}>← Calendario</a></p>
+  <h1 class="titulo-evento">
+    {evento?.logo && <img src={evento.logo} alt="" width="48" height="48" />}
+    {titulo}
+  </h1>
 
-      {noExiste && <p>Este evento no existe o no es de tier S o A.</p>}
-      {aviso && <p class="aviso" role="status">{aviso}</p>}
-      {evento && !aviso && partidos.length === 0 && <p>Este evento aún no tiene partidos.</p>}
+  {noExiste && <p class="vacio">Este evento no existe o no es de tier S o A.</p>}
+  {aviso && <p class="aviso" role="status">{aviso}</p>}
+  {evento && !aviso && partidos.length === 0 && <p class="vacio">Este evento aún no tiene partidos.</p>}
 
-      {
-        partidos.length > 0 && (
-          <>
-            <div id="dias">
-              {grupos.map((g) => (
-                <section>
-                  <h2>{tituloDia(g.dia)}</h2>
-                  <ul class="partidos">
-                    {g.items.map((p) => (
-                      <PartidoItem partido={p} />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-            <p id="zona" class="nota">Días y horas en UTC.</p>
-          </>
-        )
-      }
-    </main>
-  </body>
-</html>
+  {
+    partidos.length > 0 && (
+      <>
+        <div id="dias">
+          {grupos.map((g) => (
+            <section>
+              <h2>{tituloDia(g.dia)}</h2>
+              <ul class="partidos">
+                {g.items.map((p) => (
+                  <PartidoItem partido={p} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p id="zona" class="nota">Días y horas en UTC.</p>
+      </>
+    )
+  }
+</Base>
 
 <script>
   // Reagrupa los partidos ya pintados por día en la zona horaria del navegador (las horas las reescribe Partido.astro).
@@ -112,42 +101,17 @@ const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)
   }
 </script>
 
-<!-- is:global: el script crea secciones nuevas, que no llevarían el atributo de los estilos con ámbito. -->
-<style is:global>
-  .ficha {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 1rem;
-    font-family: system-ui, sans-serif;
+<style>
+  .volver {
+    margin: 1.25rem 0 0;
   }
-  .ficha h1 {
+  .titulo-evento {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    overflow-wrap: anywhere;
+    margin-top: 0.5rem;
   }
-  .ficha h1 img {
+  .titulo-evento img {
     flex: none;
-    object-fit: contain;
-  }
-  .ficha h2 {
-    font-size: 1.1rem;
-  }
-  .ficha h2::first-letter {
-    text-transform: uppercase;
-  }
-  .ficha .aviso {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #b45309;
-    background: #fef3c7;
-    color: #451a03;
-  }
-  .ficha ul {
-    padding: 0;
-    list-style: none;
-  }
-  .ficha .nota {
-    font-size: 0.85rem;
-    color: #525252;
   }
 </style>

@@ -55,7 +55,8 @@ test.describe('en Tokio', () => {
 
 test('Volver al calendario', async ({ page }) => {
   await page.goto('/eventos/1001');
-  await page.getByRole('link', { name: 'Calendario' }).click();
+  // En `main`: la cabecera tiene otro enlace «Calendario», sin mes.
+  await page.getByRole('main').getByRole('link', { name: 'Calendario' }).click();
   await expect(page).toHaveURL(/\/calendario\?mes=2026-12$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('diciembre de 2026');
 });
@@ -66,7 +67,7 @@ test('Evento desconocido', async ({ page }) => {
     const respuesta = await page.goto(`/eventos/${id}`);
     expect(respuesta?.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Evento no encontrado');
-    await expect(page.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/calendario');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/calendario');
   }
 });
 

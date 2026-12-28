@@ -10,6 +10,12 @@ La web saca los datos de PandaScore. Si ese servicio falla o se agota su límite
 - **Sin datos todavía**: aviso «Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.» y la pantalla vacía.
 - **Recuperación**: la web lo reintenta sola cada 30 s; al recargar la página (o, en el directo, en la siguiente actualización automática) el aviso desaparece.
 
+## En todas las pantallas
+
+- **Cabecera**: el nombre de la web (lleva a la portada) y los enlaces **Inicio** y **Calendario**.
+- **Tema**: oscuro o claro según lo que tenga puesto tu sistema; no hay selector.
+- **Partidos**: cada uno es una tarjeta con la hora, el formato, el estado, los equipos y los mapas ganados. En un partido terminado el ganador va en negrita y con su marcador en color; los partidos en directo llevan una insignia roja.
+
 ## Portada (`/`)
 
 El nombre de la web, un enlace al **calendario de eventos**, la sección **«En directo»** y la lista **«Hoy»**: los partidos del día de los eventos de tier S y A.
@@ -28,7 +34,7 @@ El nombre de la web, un enlace al **calendario de eventos**, la sección **«En 
 
 ## Calendario (`/calendario`)
 
-Vista mensual de los torneos de tier S y A en curso, próximos y terminados en los últimos 90 días.
+Vista mensual de los torneos de tier S y A en curso, próximos y terminados en los últimos 90 días. Cada evento lleva una insignia con su tier (S o A) y el día de hoy va recuadrado en la rejilla.
 
 - **Rejilla del mes** (de lunes a domingo): los días en los que hay algún evento aparecen resaltados.
 - **Lista de eventos** del mes: nombre (enlaza a la ficha del evento), fechas de inicio y fin, y logo de la liga. Un evento que cruza de mes aparece en los dos. Uno sin fecha de fin muestra solo su día de inicio.

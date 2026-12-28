@@ -1,0 +1,51 @@
+---
+// Marco común de las páginas: <head>, cabecera con navegación, pie y la hoja de estilos global.
+import '../styles/global.css';
+import { SITE_NAME } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const ruta = Astro.url.pathname;
+const enlaces = [
+  { href: '/', texto: 'Inicio', actual: ruta === '/' },
+  { href: '/calendario', texto: 'Calendario', actual: ruta.startsWith('/calendario') },
+];
+const [marca, ...resto] = SITE_NAME.split(' ');
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="cabecera">
+      <div class="ancho">
+        <a class="marca" href="/">{marca} <span>{resto.join(' ')}</span></a>
+        <nav aria-label="Principal">
+          {
+            enlaces.map((e) => (
+              <a href={e.href} aria-current={e.actual ? 'page' : undefined}>
+                {e.texto}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+    <main class="ancho">
+      <slot />
+    </main>
+    <footer class="pie">
+      <div class="ancho">Torneos de Counter-Strike 2 de tier S y A. Datos de PandaScore.</div>
+    </footer>
+  </body>
+</html>
