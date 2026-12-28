@@ -1,0 +1,136 @@
+---
+import PartidoItem from '../components/Partido.astro';
+import Base from '../layouts/Base.astro';
+import { enDirecto, eventos, partidosDe } from '../lib/datos';
+import { tituloDia } from '../lib/ficha';
+import { eventosDelDia, leerDia, partidosDelDia, ultimosResultados, ultimosTerminados } from '../lib/hoy';
+import type { Evento, Partido } from '../lib/pandascore';
+import { SITE_DESCRIPTION, SITE_NAME } from '../lib/site';
+
+const param = Astro.url.searchParams.get('dia');
+const dia = leerDia(param);
+// Con un día pedido en la dirección se titula con su fecha, aunque coincida con hoy.
+const esHoy = dia !== param;
+let grupos: { evento: Evento; partidos: Partido[] }[] = [];
+/** «Últimos resultados»: solo se rellena si el día no tiene partidos. */
+let anteriores: typeof grupos = [];
+let aviso = '';
+const fmtFin = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+let vivos: Partido[] = [];
+let directoAlDia = false;
+try {
+  const directo = await enDirecto();
+  vivos = directo.datos;
+  directoAlDia = !directo.obsoleto;
+} catch (error) {
+  console.error('[portada: directo]', error);
+}
+try {
+  const todos = await eventos();
+  const resultados = await Promise.all(
+    eventosDelDia(todos.datos, dia).map(async (evento) => ({ evento, resultado: await partidosDe(evento.id) })),
+  );
+  grupos = resultados
+    .map(({ evento, resultado }) => ({ evento, partidos: partidosDelDia(resultado?.datos ?? [], dia) }))
+    .filter((g) => g.partidos.length > 0);
+  if (todos.obsoleto || resultados.some((r) => r.resultado?.obsoleto)) {
+    aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+  }
+  // Un día sin partidos (un parón, un descanso) no deja la portada vacía.
+  if (grupos.length === 0) {
+    const terminados = await Promise.all(
+      ultimosTerminados(todos.datos, dia).map(async (evento) => ({
+        evento,
+        partidos: (await partidosDe(evento.id))?.datos ?? [],
+      })),
+    );
+    const ultimos = ultimosResultados(
+      terminados.flatMap((t) => t.partidos),
+      dia,
+    );
+    anteriores = terminados
+      .map(({ evento }) => ({ evento, partidos: ultimos.filter((p) => p.eventoId === evento.id) }))
+      .filter((g) => g.partidos.length > 0);
+  }
+} catch (error) {
+  // El detalle se queda en el log del servidor.
+  console.error('[portada]', error);
+  aviso = 'Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.';
+}
+---
+
+<Base title={SITE_NAME} description={SITE_DESCRIPTION}>
+  <h1>{SITE_NAME}</h1>
+  <p class="entrada">{SITE_DESCRIPTION}</p>
+  <p><a class="boton" href="/calendario">Calendario de eventos</a></p>
+
+  <section id="directo">
+    <h2>En directo</h2>
+    <p class="aviso" role="status" hidden={directoAlDia}>
+      No se ha podido actualizar el directo: se muestra lo último recibido.
+    </p>
+    <p class="vacio" hidden={vivos.length > 0 || !directoAlDia}>Ahora no hay partidos en directo.</p>
+    <ul class="partidos">
+      {vivos.map((p) => <PartidoItem partido={p} />)}
+    </ul>
+  </section>
+
+  <section id="hoy">
+    <h2>{esHoy ? 'Hoy' : tituloDia(dia)}</h2>
+    {aviso && <p class="aviso" role="status">{aviso}</p>}
+    {
+      !aviso && grupos.length === 0 && (
+        <p class="vacio">{esHoy ? 'Hoy no hay partidos.' : 'No hay partidos este día.'}</p>
+      )
+    }
+    {
+      grupos.map((g) => (
+        <section class="evento">
+          <h3>
+            {g.evento.logo && <img src={g.evento.logo} alt="" width="24" height="24" />}
+            <a href={`/eventos/${g.evento.id}`}>{g.evento.nombre}</a>
+          </h3>
+          <ul class="partidos">
+            {g.partidos.map((p) => (
+              <PartidoItem partido={p} />
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+    {grupos.length > 0 && <p class="nota">El día se cuenta en UTC; las horas, en tu zona horaria.</p>}
+  </section>
+
+  {
+    anteriores.length > 0 && (
+      <section id="resultados">
+        <h2>Últimos resultados</h2>
+        {anteriores.map((g) => (
+          <section class="evento">
+            <h3>
+              {g.evento.logo && <img src={g.evento.logo} alt="" width="24" height="24" />}
+              <a href={`/eventos/${g.evento.id}`}>{g.evento.nombre}</a>
+            </h3>
+            {/* Los partidos solo llevan la hora: la fecha la da el fin del evento. */}
+            {g.evento.fin && (
+              <p class="nota">
+                Terminó el <time datetime={g.evento.fin}>{fmtFin.format(new Date(g.evento.fin))}</time>
+              </p>
+            )}
+            <ul class="partidos">
+              {g.partidos.map((p) => (
+                <PartidoItem partido={p} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </section>
+    )
+  }
+</Base>
+
+<script>
+  import { iniciarDirecto } from '../lib/directo';
+
+  iniciarDirecto();
+</script>

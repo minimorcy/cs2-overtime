@@ -1,0 +1,57 @@
+---
+// Un partido como tarjeta: hora, formato, estado y equipos. Lo usan la ficha y la portada.
+// Mismo marcado que crearPartido de src/lib/directo.ts: si cambia uno, cambia el otro.
+// Los estilos están en src/styles/global.css: la ficha y el sondeo crean y mueven tarjetas desde el navegador.
+import { ESTADOS, ganador } from '../lib/directo';
+import type { Partido } from '../lib/pandascore';
+
+interface Props {
+  partido: Partido;
+}
+
+const p = Astro.props.partido;
+const gana = ganador(p);
+// El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reescribe la hora.
+const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+---
+
+<li class="partido" data-id={p.id} data-evento={p.eventoId} data-inicio={p.inicio}>
+  <p class="meta">
+    {
+      p.inicio && !Number.isNaN(Date.parse(p.inicio)) && (
+        <time class="hora" datetime={p.inicio}>
+          {fmtHora.format(new Date(p.inicio))}
+        </time>
+      )
+    }
+    <span class="formato">{p.formato}</span>
+    <span class:list={['estado', p.estado]}>{ESTADOS[p.estado]}</span>
+  </p>
+  {
+    p.equipos.length === 0 ? (
+      <p class="nombre">{p.nombre}</p>
+    ) : (
+      <ul class="equipos">
+        {p.equipos.map((e) => (
+          <li class={e.id === gana ? 'ganador' : undefined}>
+            {e.logo ? (
+              <img src={e.logo} alt="" width="28" height="28" loading="lazy" />
+            ) : (
+              <span class="sin-logo" />
+            )}
+            <span class="nombre">{e.nombre}</span>
+            {(p.estado === 'en_directo' || p.estado === 'terminado') && <strong class="mapas">{e.mapas}</strong>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</li>
+
+<script>
+  // Horas en la zona horaria del navegador.
+  const fmtHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  for (const t of document.querySelectorAll<HTMLTimeElement>('time.hora')) {
+    t.textContent = fmtHora.format(new Date(t.dateTime));
+  }
+</script>

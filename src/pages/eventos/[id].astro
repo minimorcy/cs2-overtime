@@ -1,0 +1,117 @@
+---
+import PartidoItem from '../../components/Partido.astro';
+import Base from '../../layouts/Base.astro';
+import { eventos, partidosDe } from '../../lib/datos';
+import { agruparPorDia, tituloDia } from '../../lib/ficha';
+import type { Evento, Partido } from '../../lib/pandascore';
+import { SITE_NAME } from '../../lib/site';
+
+const id = Astro.params.id ?? '';
+let evento: Evento | undefined;
+let partidos: Partido[] = [];
+let aviso = '';
+let noExiste = false;
+try {
+  const todos = await eventos();
+  // Mismo criterio que /api/events/[id]/matches: solo ids de eventos de tier S y A conocidos.
+  evento = /^\d+$/.test(id) ? todos.datos.find((e) => e.id === Number(id)) : undefined;
+  if (!evento) {
+    noExiste = true;
+    Astro.response.status = 404;
+  } else {
+    const resultado = await partidosDe(evento.id);
+    partidos = resultado?.datos ?? [];
+    if (todos.obsoleto || resultado?.obsoleto) {
+      aviso = 'No se han podido actualizar los datos: se muestran los últimos guardados.';
+    }
+  }
+} catch (error) {
+  // El detalle se queda en el log del servidor.
+  console.error('[ficha]', error);
+  aviso = 'Los datos no están disponibles ahora mismo. Vuelve a intentarlo en unos minutos.';
+}
+
+// El servidor no conoce la zona del navegador: pinta en UTC y el script de abajo reagrupa.
+const grupos = agruparPorDia(partidos, 'UTC');
+const titulo = noExiste ? 'Evento no encontrado' : (evento?.nombre ?? 'Evento');
+const calendario = evento?.inicio ? `/calendario?mes=${evento.inicio.slice(0, 7)}` : '/calendario';
+---
+
+<Base title={`${titulo} · ${SITE_NAME}`} description={`Partidos de ${titulo}`}>
+  <p class="volver"><a href={calendario}>← Calendario</a></p>
+  <h1 class="titulo-evento">
+    {evento?.logo && <img src={evento.logo} alt="" width="48" height="48" />}
+    {titulo}
+  </h1>
+
+  {noExiste && <p class="vacio">Este evento no existe o no es de tier S o A.</p>}
+  {aviso && <p class="aviso" role="status">{aviso}</p>}
+  {evento && !aviso && partidos.length === 0 && <p class="vacio">Este evento aún no tiene partidos.</p>}
+
+  {
+    partidos.length > 0 && (
+      <>
+        <div id="dias">
+          {grupos.map((g) => (
+            <section>
+              <h2>{tituloDia(g.dia)}</h2>
+              <ul class="partidos">
+                {g.items.map((p) => (
+                  <PartidoItem partido={p} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p id="zona" class="nota">Días y horas en UTC.</p>
+      </>
+    )
+  }
+</Base>
+
+<script>
+  // Reagrupa los partidos ya pintados por día en la zona horaria del navegador (las horas las reescribe Partido.astro).
+  import { iniciarDirecto } from '../../lib/directo';
+  import { agruparPorDia, tituloDia } from '../../lib/ficha';
+
+  iniciarDirecto();
+
+  const dias = document.getElementById('dias');
+  if (dias) {
+    const partidos = [...dias.querySelectorAll<HTMLElement>('li.partido')].map((li) => ({
+      inicio: li.dataset.inicio ?? null,
+      li,
+    }));
+    dias.replaceChildren(
+      ...agruparPorDia(partidos).map((g) => {
+        const seccion = document.createElement('section');
+        const h2 = document.createElement('h2');
+        h2.textContent = tituloDia(g.dia);
+        const ul = document.createElement('ul');
+        ul.className = 'partidos';
+        ul.append(...g.items.map((i) => i.li));
+        seccion.append(h2, ul);
+        return seccion;
+      }),
+    );
+    const zona = document.getElementById('zona');
+    if (zona) {
+      zona.textContent = `Días y horas en tu zona horaria (${new Intl.DateTimeFormat().resolvedOptions().timeZone}).`;
+    }
+  }
+</script>
+
+<style>
+  .volver {
+    margin: 1.25rem 0 0;
+  }
+  .titulo-evento {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .titulo-evento img {
+    flex: none;
+  }
+</style>

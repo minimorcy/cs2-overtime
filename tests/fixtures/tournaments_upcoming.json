@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1003,
+    "name": "Group A",
+    "tier": "a",
+    "begin_at": "2027-01-10T10:00:00Z",
+    "end_at": null,
+    "league": { "id": 12, "name": "Open Inventado", "image_url": "https://cdn.example.test/open.png" },
+    "serie": { "id": 102, "full_name": "Enero 2027" }
+  },
+  {
+    "id": 1004,
+    "name": "Qualifier",
+    "tier": null,
+    "begin_at": "2027-01-15T10:00:00Z",
+    "end_at": null,
+    "league": { "id": 13, "name": "Liga Sin Tier", "image_url": null },
+    "serie": { "id": 103, "full_name": "2027" }
+  }
+]

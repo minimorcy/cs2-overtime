@@ -1,0 +1,76 @@
+[
+  {
+    "id": 5002,
+    "tournament_id": 1001,
+    "name": "Semifinal 2: GAMMA vs DELTA",
+    "status": "running",
+    "number_of_games": 3,
+    "scheduled_at": "2026-12-27T15:00:00Z",
+    "begin_at": "2026-12-27T15:02:00Z",
+    "opponents": [
+      {
+        "type": "Team",
+        "opponent": {
+          "id": 3,
+          "name": "Gamma",
+          "image_url": "https://cdn.example.test/gamma.png"
+        }
+      },
+      {
+        "type": "Team",
+        "opponent": {
+          "id": 4,
+          "name": "Delta",
+          "image_url": null
+        }
+      }
+    ],
+    "results": [
+      {
+        "team_id": 3,
+        "score": 1
+      },
+      {
+        "team_id": 4,
+        "score": 0
+      }
+    ]
+  },
+  {
+    "id": 5099,
+    "tournament_id": 1002,
+    "name": "Tier B: Semifinal 2: GAMMA vs DELTA",
+    "status": "running",
+    "number_of_games": 3,
+    "scheduled_at": "2026-12-27T15:00:00Z",
+    "begin_at": "2026-12-27T15:02:00Z",
+    "opponents": [
+      {
+        "type": "Team",
+        "opponent": {
+          "id": 3,
+          "name": "Gamma",
+          "image_url": "https://cdn.example.test/gamma.png"
+        }
+      },
+      {
+        "type": "Team",
+        "opponent": {
+          "id": 4,
+          "name": "Delta",
+          "image_url": null
+        }
+      }
+    ],
+    "results": [
+      {
+        "team_id": 3,
+        "score": 1
+      },
+      {
+        "team_id": 4,
+        "score": 0
+      }
+    ]
+  }
+]
